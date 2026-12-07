@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.data.local.BudgetEntity
@@ -137,11 +138,21 @@ fun BudgetScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Total Monthly Limit", style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = { openEditor(tb, totalMode = true) }) {
-                        Text(if (tb == null) "Set Limit" else "Edit")
+                    Surface(
+                        onClick = { openEditor(tb, totalMode = true) },
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            text = if (tb == null) "Set Limit" else "Edit",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
                     }
                 }
                 if (tb == null) {
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         text = "Set an overall monthly budget to unlock your daily spending allowance, remaining budget, and threshold alerts.",
                         style = MaterialTheme.typography.bodySmall,
@@ -154,18 +165,21 @@ fun BudgetScreen(
                         BudgetAlertLevel.WARNING_1 -> semantic.warning
                         BudgetAlertLevel.NORMAL -> semantic.positive
                     }
+                    Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Bottom
                     ) {
-                        Text(
-                            text = CurrencyFormatter.format(tb.spent, currency, hide = hide),
+                        StyledCurrencyText(
+                            formatted = CurrencyFormatter.format(tb.spent, currency, hide = hide),
+                            currencySymbol = currency.symbol,
                             style = MaterialTheme.typography.headlineMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Text(
-                            text = "of ${CurrencyFormatter.format(tb.effectiveAllocated, currency, hide = hide)} ($pct%)",
+                        StyledCurrencyText(
+                            formatted = "of ${CurrencyFormatter.format(tb.effectiveAllocated, currency, hide = hide)} ($pct%)",
+                            currencySymbol = currency.symbol,
                             style = MaterialTheme.typography.bodySmall,
                             color = statusColor
                         )
@@ -180,20 +194,22 @@ fun BudgetScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column {
                             Text("Remaining", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
-                            Text(
-                                text = if (tb.remaining >= 0) {
+                            StyledCurrencyText(
+                                formatted = if (tb.remaining >= 0) {
                                     CurrencyFormatter.format(tb.remaining, currency, hide = hide)
                                 } else {
                                     "-${CurrencyFormatter.format(abs(tb.remaining), currency, hide = hide)}"
                                 },
+                                currencySymbol = currency.symbol,
                                 style = MaterialTheme.typography.titleSmall,
                                 color = if (tb.remaining < 0) semantic.negative else semantic.positive
                             )
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("Daily Allowance", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
-                            Text(
-                                text = CurrencyFormatter.format(snapshot.dailyAllowance ?: 0.0, currency, hide = hide) + "/day",
+                            StyledCurrencyText(
+                                formatted = CurrencyFormatter.format(snapshot.dailyAllowance ?: 0.0, currency, hide = hide) + "/day",
+                                currencySymbol = currency.symbol,
                                 style = MaterialTheme.typography.titleSmall
                             )
                         }
@@ -249,49 +265,58 @@ fun BudgetScreen(
                     BudgetAlertLevel.WARNING_1 -> semantic.warning
                     BudgetAlertLevel.NORMAL -> semantic.positive
                 }
-                CleanCard(onClick = { openEditor(item, totalMode = false) }) {
+                CleanCard(
+                    onClick = { openEditor(item, totalMode = false) },
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        CategoryIconBadge(iconKey = item.iconKey, sizeDp = 40)
+                        CategoryIconBadge(iconKey = item.iconKey, sizeDp = 36)
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(item.categoryName, style = MaterialTheme.typography.titleSmall)
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = "${CurrencyFormatter.format(item.spent, currency, hide = hide)} / ${CurrencyFormatter.format(item.effectiveAllocated, currency, hide = hide)}",
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(item.categoryName, style = MaterialTheme.typography.titleSmall)
+                                if (item.budget.carryForwardEnabled) {
+                                    Text("· Carry-forward", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
+                                }
+                            }
+                            StyledCurrencyText(
+                                formatted = "${CurrencyFormatter.format(item.spent, currency, hide = hide)} / ${CurrencyFormatter.format(item.effectiveAllocated, currency, hide = hide)}",
+                                currencySymbol = currency.symbol,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = semantic.mutedText
                             )
                         }
-                        Text(
-                            text = "${(item.utilizationRatio * 100).toInt()}%",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = color
-                        )
+                        Spacer(Modifier.width(8.dp))
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = "${(item.utilizationRatio * 100).toInt()}%",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = color
+                            )
+                            StyledCurrencyText(
+                                formatted = if (item.remaining >= 0) {
+                                    "${CurrencyFormatter.format(item.remaining, currency, hide = hide)} left"
+                                } else {
+                                    "Over ${CurrencyFormatter.format(abs(item.remaining), currency, hide = hide)}"
+                                },
+                                currencySymbol = currency.symbol,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (item.remaining < 0) semantic.negative else semantic.mutedText
+                            )
+                        }
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
                     AnimatedProgressBar(
                         progress = item.utilizationRatio,
                         color = color,
                         heightDp = 6
                     )
-                    Spacer(Modifier.height(6.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(
-                            text = if (item.remaining >= 0) {
-                                "${CurrencyFormatter.format(item.remaining, currency, hide = hide)} left"
-                            } else {
-                                "Over by ${CurrencyFormatter.format(abs(item.remaining), currency, hide = hide)}"
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (item.remaining < 0) semantic.negative else semantic.mutedText
-                        )
-                        if (item.budget.carryForwardEnabled) {
-                            Text("Carry-forward ON", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
-                        }
-                    }
                 }
             }
         }

@@ -26,7 +26,11 @@ import com.example.ui.components.CleanCard
 import com.example.ui.components.CompactRowGroup
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.ObsidianFilterPill
+import com.example.ui.components.StyledCurrencyText
 import com.example.ui.theme.LocalSpendWiseColors
+import com.example.ui.theme.WalletBkashColor
+import com.example.ui.theme.WalletCashColor
+import com.example.ui.theme.WalletNagadColor
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -189,7 +193,7 @@ fun TransactionsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -331,9 +335,16 @@ fun TransactionsScreen(
                     }
                 )
                 state.accounts.forEach { acc ->
+                    val dotColor = when (acc.name.trim().lowercase()) {
+                        "cash" -> WalletCashColor
+                        "bkash" -> WalletBkashColor
+                        "nagad" -> WalletNagadColor
+                        else -> null
+                    }
                     ObsidianFilterPill(
                         label = acc.name,
                         selected = accountFilterId == acc.id,
+                        dotColor = dotColor,
                         onClick = { accountFilterId = if (accountFilterId == acc.id) null else acc.id }
                     )
                 }
@@ -354,8 +365,9 @@ fun TransactionsScreen(
                     Column {
                         Text("Income", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
                         Spacer(Modifier.height(2.dp))
-                        Text(
-                            CurrencyFormatter.format(filteredIncome, currency, hide = hide),
+                        StyledCurrencyText(
+                            formatted = CurrencyFormatter.format(filteredIncome, currency, hide = hide),
+                            currencySymbol = currency.symbol,
                             style = MaterialTheme.typography.titleSmall,
                             color = semantic.positive
                         )
@@ -363,8 +375,9 @@ fun TransactionsScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Expenses", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
                         Spacer(Modifier.height(2.dp))
-                        Text(
-                            CurrencyFormatter.format(filteredExpense, currency, hide = hide),
+                        StyledCurrencyText(
+                            formatted = CurrencyFormatter.format(filteredExpense, currency, hide = hide),
+                            currencySymbol = currency.symbol,
                             style = MaterialTheme.typography.titleSmall,
                             color = semantic.negative
                         )
@@ -372,10 +385,12 @@ fun TransactionsScreen(
                     Column(horizontalAlignment = Alignment.End) {
                         Text("Net Cash Flow", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
                         Spacer(Modifier.height(2.dp))
-                        Text(
-                            CurrencyFormatter.format(filteredIncome - filteredExpense, currency, showSign = true, hide = hide),
+                        val net = filteredIncome - filteredExpense
+                        StyledCurrencyText(
+                            formatted = CurrencyFormatter.format(net, currency, showSign = true, hide = hide),
+                            currencySymbol = currency.symbol,
                             style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = if (net > 0) semantic.positive else if (net < 0) semantic.negative else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -428,6 +443,7 @@ fun TransactionsScreen(
                                 )
                                 if (idx < dayItems.lastIndex) {
                                     HorizontalDivider(
+                                        thickness = 1.dp,
                                         color = semantic.hairlineDivider,
                                         modifier = Modifier.padding(start = 70.dp, end = 18.dp)
                                     )

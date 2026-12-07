@@ -32,6 +32,7 @@ import com.example.data.preferences.CurrencyOption
 import com.example.domain.CurrencyFormatter
 import com.example.ui.theme.ChartPalette
 import com.example.ui.theme.LocalSpendWiseColors
+import com.example.ui.theme.NotoSansBengaliFontFamily
 
 @Composable
 fun CleanCard(
@@ -84,7 +85,8 @@ fun ObsidianFilterPill(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    leadingIcon: ImageVector? = null
+    leadingIcon: ImageVector? = null,
+    dotColor: Color? = null
 ) {
     val container = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
     val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
@@ -97,8 +99,16 @@ fun ObsidianFilterPill(
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
+            if (dotColor != null) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(dotColor)
+                )
+            }
             if (leadingIcon != null) {
                 Icon(
                     imageVector = leadingIcon,
@@ -140,6 +150,55 @@ fun AnimatedProgressBar(
     )
 }
 
+fun buildStyledCurrencyText(
+    formatted: String,
+    currencySymbol: String,
+    baseStyle: androidx.compose.ui.text.TextStyle,
+    baseColor: Color
+): AnnotatedString = buildAnnotatedString {
+    val symIdx = formatted.indexOf(currencySymbol)
+    if (symIdx < 0) {
+        append(formatted)
+        return@buildAnnotatedString
+    }
+    if (symIdx > 0) {
+        append(formatted.substring(0, symIdx))
+    }
+    withStyle(
+        SpanStyle(
+            fontSize = baseStyle.fontSize * 0.78f,
+            fontWeight = FontWeight.Medium,
+            color = baseColor.copy(alpha = 0.80f),
+            fontFamily = if (currencySymbol == "৳") NotoSansBengaliFontFamily else baseStyle.fontFamily
+        )
+    ) {
+        append(currencySymbol)
+    }
+    val afterIdx = symIdx + currencySymbol.length
+    if (afterIdx < formatted.length) {
+        append(formatted.substring(afterIdx))
+    }
+}
+
+@Composable
+fun StyledCurrencyText(
+    formatted: String,
+    currencySymbol: String,
+    modifier: Modifier = Modifier,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleMedium,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    maxLines: Int = 1
+) {
+    Text(
+        text = buildStyledCurrencyText(formatted, currencySymbol, style, color),
+        style = style,
+        color = color,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+    )
+}
+
 @Composable
 fun AnimatedCurrencyText(
     amount: Double,
@@ -155,8 +214,9 @@ fun AnimatedCurrencyText(
         animationSpec = tween(durationMillis = 420),
         label = "currency_counter"
     )
+    val formatted = CurrencyFormatter.format(animated.toDouble(), currency, showSign = showSign, hide = hide)
     Text(
-        text = CurrencyFormatter.format(animated.toDouble(), currency, showSign = showSign, hide = hide),
+        text = buildStyledCurrencyText(formatted, currency.symbol, style, color),
         style = style,
         color = color,
         maxLines = 1,

@@ -24,10 +24,10 @@ val DarkOnSurface = Color(0xFFFFFFFF)
 val DarkOnSurfaceVariant = Color(0xFF9CA3AF)
 val DarkBorder = Color(0xFF27272A)
 
-// Featured Pastel Gradient (Home Monthly Budget Card)
-val FeaturedMintStart = Color(0xFFE4F5EC)
-val FeaturedNeutralMid = Color(0xFFF3F4F6)
-val FeaturedLavenderEnd = Color(0xFFECE7FA)
+// Featured Pastel Gradient (Home Monthly Budget Card — 135deg balanced sheen)
+val FeaturedMintStart = Color(0xFFD1FAE5)
+val FeaturedNeutralMid = Color(0xFFE0E7FF)
+val FeaturedLavenderEnd = Color(0xFFEDE9FE)
 
 // Semantic Finance Colors (Restrained)
 val PositiveLight = Color(0xFF1B8A57)
@@ -37,22 +37,27 @@ val NegativeContainerLight = Color(0xFFFCEEEE)
 val WarningLight = Color(0xFFCC8222)
 val WarningContainerLight = Color(0xFFFDF4E4)
 
-val PositiveDark = Color(0xFF22C55E)
+val PositiveDark = Color(0xFF34D399)
 val PositiveDeepDark = Color(0xFF14532D)
-val PositiveContainerDark = Color(0xFF14261B)
-val NegativeDark = Color(0xFFEF4444)
-val NegativeContainerDark = Color(0xFF2B1517)
+val PositiveContainerDark = Color(0xFF132922)
+val NegativeDark = Color(0xFFF87171)
+val NegativeContainerDark = Color(0xFF2D191B)
 val WarningDark = Color(0xFFF59E0B)
 val WarningContainerDark = Color(0xFF292012)
 
+// Wallet Filter Indicator Dots
+val WalletCashColor = Color(0xFF34D399)
+val WalletBkashColor = Color(0xFFF472B6)
+val WalletNagadColor = Color(0xFFFB923C)
+
 // Muted Editorial Chart Palette (8 restrained tones)
 val ChartPalette = listOf(
-    Color(0xFF22C55E),
+    Color(0xFF34D399),
     Color(0xFF60A5FA),
     Color(0xFFF59E0B),
     Color(0xFFA78BFA),
     Color(0xFF2DD4BF),
     Color(0xFFF472B6),
     Color(0xFF9CA3AF),
-    Color(0xFF34D399)
+    Color(0xFF22C55E)
 )

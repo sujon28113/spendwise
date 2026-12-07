@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -68,7 +69,7 @@ fun HomeDashboardScreen(
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Minimal Top Header: Circular visibility toggle | Cycle pill | Monthly/Weekly pill toggle
+        // Minimal Top Header: Circular visibility toggle | 36dp Cycle pill | 36dp Monthly/Weekly pill toggle
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -80,7 +81,7 @@ fun HomeDashboardScreen(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surface,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(36.dp)
                         .testTag("toggle_hide_balances")
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -88,29 +89,45 @@ fun HomeDashboardScreen(
                             imageVector = if (hide) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                             contentDescription = if (hide) "Show balances" else "Hide balances",
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
 
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.height(36.dp)
                 ) {
-                    Text(
-                        text = "Cycle ${snapshot.yearMonth}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = semantic.mutedText,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "Cycle ${snapshot.yearMonth}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = semantic.mutedText,
+                            maxLines = 1
+                        )
+                        Icon(
+                            imageVector = Icons.Outlined.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = semantic.mutedText,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
                 }
 
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.height(36.dp)
                 ) {
-                    Row(modifier = Modifier.padding(3.dp)) {
+                    Row(
+                        modifier = Modifier.padding(3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         PeriodPill(
                             label = "Monthly",
                             selected = !showWeekly,
@@ -255,7 +272,13 @@ fun HomeDashboardScreen(
                     .clip(RoundedCornerShape(24.dp))
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(FeaturedMintStart, FeaturedNeutralMid, FeaturedLavenderEnd)
+                            colorStops = arrayOf(
+                                0.0f to FeaturedMintStart,
+                                0.55f to FeaturedNeutralMid,
+                                1.0f to FeaturedLavenderEnd
+                            ),
+                            start = Offset.Zero,
+                            end = Offset.Infinite
                         )
                     )
                     .clickable(onClick = onOpenBudget)
@@ -299,13 +322,15 @@ fun HomeDashboardScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.Bottom
                         ) {
-                            Text(
-                                text = "${CurrencyFormatter.format(tb.remaining, currency, hide = hide)} left",
+                            StyledCurrencyText(
+                                formatted = "${CurrencyFormatter.format(tb.remaining, currency, hide = hide)} left",
+                                currencySymbol = currency.symbol,
                                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                                 color = heroInk
                             )
-                            Text(
-                                text = "of ${CurrencyFormatter.format(tb.effectiveAllocated, currency, hide = hide)}",
+                            StyledCurrencyText(
+                                formatted = "of ${CurrencyFormatter.format(tb.effectiveAllocated, currency, hide = hide)}",
+                                currencySymbol = currency.symbol,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = heroMuted
                             )
@@ -338,18 +363,21 @@ fun HomeDashboardScreen(
                     MetricCell(
                         label = if (showWeekly) "Weekly Income" else "Monthly Income",
                         value = CurrencyFormatter.format(displayIncome, currency, hide = hide),
+                        currencySymbol = currency.symbol,
                         valueColor = semantic.positive,
                         modifier = Modifier.weight(1f)
                     )
                     MetricCell(
                         label = if (showWeekly) "Weekly Expenses" else "Monthly Expenses",
                         value = CurrencyFormatter.format(displayExpense, currency, hide = hide),
+                        currencySymbol = currency.symbol,
                         valueColor = semantic.negative,
                         modifier = Modifier.weight(1f)
                     )
                     MetricCell(
                         label = "Goal Savings",
                         value = CurrencyFormatter.format(snapshot.totalSavingsInGoals, currency, hide = hide),
+                        currencySymbol = currency.symbol,
                         valueColor = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
@@ -399,6 +427,7 @@ fun HomeDashboardScreen(
                             }
                             if (idx < snapshot.insights.lastIndex) {
                                 HorizontalDivider(
+                                    thickness = 1.dp,
                                     color = semantic.hairlineDivider,
                                     modifier = Modifier.padding(horizontal = 18.dp)
                                 )
@@ -514,14 +543,20 @@ private fun PeriodPill(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent
+        color = if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+        modifier = Modifier.fillMaxHeight()
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) MaterialTheme.colorScheme.onSurface else LocalSpendWiseColors.current.mutedText,
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
-        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 11.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) MaterialTheme.colorScheme.onSurface else LocalSpendWiseColors.current.mutedText,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -529,6 +564,7 @@ private fun PeriodPill(label: String, selected: Boolean, onClick: () -> Unit) {
 private fun MetricCell(
     label: String,
     value: String,
+    currencySymbol: String,
     valueColor: Color,
     modifier: Modifier = Modifier
 ) {
@@ -541,12 +577,11 @@ private fun MetricCell(
             overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(4.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium,
-            color = valueColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+        StyledCurrencyText(
+            formatted = value,
+            currencySymbol = currencySymbol,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = valueColor
         )
     }
 }
@@ -566,7 +601,7 @@ fun TransactionRowItem(
     val dateFmt = remember { SimpleDateFormat("dd MMM, hh:mm a", Locale.ENGLISH) }
     val amountColor = when (tx.type) {
         TransactionType.INCOME, TransactionType.GOAL_WITHDRAWAL -> semantic.positive
-        TransactionType.EXPENSE, TransactionType.GOAL_CONTRIBUTION -> MaterialTheme.colorScheme.onSurface
+        TransactionType.EXPENSE, TransactionType.GOAL_CONTRIBUTION -> semantic.negative
         TransactionType.TRANSFER -> MaterialTheme.colorScheme.onSurface
     }
     val signedAmount = when (tx.type) {
@@ -613,8 +648,9 @@ fun TransactionRowItem(
             )
         }
         Spacer(Modifier.width(10.dp))
-        Text(
-            text = signedAmount,
+        StyledCurrencyText(
+            formatted = signedAmount,
+            currencySymbol = currency.symbol,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
             color = amountColor
         )

@@ -181,7 +181,14 @@ fun MoreHubScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item {
-            Text("More", style = MaterialTheme.typography.headlineSmall)
+            Column {
+                Text("More", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    text = "Accounts, analytics, tools & preferences",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = semantic.mutedText
+                )
+            }
         }
 
         item {

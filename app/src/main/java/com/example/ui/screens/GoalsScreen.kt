@@ -210,23 +210,26 @@ fun GoalsScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column {
                             Text("Saved in Goals", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
-                            Text(
-                                CurrencyFormatter.format(totalSaved, currency, hide = hide),
+                            StyledCurrencyText(
+                                formatted = CurrencyFormatter.format(totalSaved, currency, hide = hide),
+                                currencySymbol = currency.symbol,
                                 style = MaterialTheme.typography.headlineSmall,
                                 color = semantic.positive
                             )
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("Remaining", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
-                            Text(
-                                CurrencyFormatter.format(totalRemaining, currency, hide = hide),
+                            StyledCurrencyText(
+                                formatted = CurrencyFormatter.format(totalRemaining, currency, hide = hide),
+                                currencySymbol = currency.symbol,
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text("Target", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
-                            Text(
-                                CurrencyFormatter.format(totalTarget, currency, hide = hide),
+                            StyledCurrencyText(
+                                formatted = CurrencyFormatter.format(totalTarget, currency, hide = hide),
+                                currencySymbol = currency.symbol,
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
@@ -289,18 +292,20 @@ fun GoalsScreen(
                     Spacer(Modifier.height(12.dp))
                     AnimatedProgressBar(
                         progress = ratio,
-                        color = if (goal.isCompleted) semantic.positive else MaterialTheme.colorScheme.primary,
+                        color = semantic.positive,
                         heightDp = 8
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(
-                            text = "${CurrencyFormatter.format(goal.savedAmount, currency, hide = hide)} saved",
+                        StyledCurrencyText(
+                            formatted = "${CurrencyFormatter.format(goal.savedAmount, currency, hide = hide)} saved",
+                            currencySymbol = currency.symbol,
                             style = MaterialTheme.typography.labelMedium,
                             color = semantic.positive
                         )
-                        Text(
-                            text = if (goal.isCompleted) "Completed" else "${CurrencyFormatter.format(remaining, currency, hide = hide)} left",
+                        StyledCurrencyText(
+                            formatted = if (goal.isCompleted) "Completed" else "${CurrencyFormatter.format(remaining, currency, hide = hide)} left",
+                            currencySymbol = currency.symbol,
                             style = MaterialTheme.typography.labelMedium,
                             color = semantic.mutedText
                         )
@@ -323,8 +328,9 @@ fun GoalsScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(
                             onClick = { moveGoal = goal to true },
-                            modifier = Modifier.weight(1f).height(44.dp),
+                            modifier = Modifier.weight(1f).height(38.dp),
                             shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary
@@ -335,8 +341,9 @@ fun GoalsScreen(
                         Button(
                             onClick = { moveGoal = goal to false },
                             enabled = goal.savedAmount > 0,
-                            modifier = Modifier.weight(1f).height(44.dp),
+                            modifier = Modifier.weight(1f).height(38.dp),
                             shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                                 contentColor = MaterialTheme.colorScheme.onSurface,

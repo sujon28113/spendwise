@@ -1,0 +1,488 @@
+package com.example.ui.components
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.local.AccountType
+import com.example.data.local.BillType
+import com.example.data.preferences.CurrencyOption
+import com.example.domain.CurrencyFormatter
+import com.example.ui.theme.ChartPalette
+import com.example.ui.theme.LocalSpendWiseColors
+
+@Composable
+fun CleanCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(16.dp),
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val border = LocalSpendWiseColors.current.border
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier,
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, border)
+        ) {
+            Column(modifier = Modifier.padding(contentPadding), content = content)
+        }
+    } else {
+        Surface(
+            modifier = modifier,
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, border)
+        ) {
+            Column(modifier = Modifier.padding(contentPadding), content = content)
+        }
+    }
+}
+
+@Composable
+fun CompactRowGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val border = LocalSpendWiseColors.current.border
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, border)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth(), content = content)
+    }
+}
+
+@Composable
+fun AnimatedProgressBar(
+    progress: Float,
+    color: Color,
+    modifier: Modifier = Modifier,
+    heightDp: Int = 7
+) {
+    val animated by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 480),
+        label = "progress_anim"
+    )
+    LinearProgressIndicator(
+        progress = { animated },
+        modifier = modifier
+            .fillMaxWidth()
+            .height(heightDp.dp)
+            .clip(RoundedCornerShape((heightDp / 2f).dp)),
+        color = color,
+        trackColor = MaterialTheme.colorScheme.surfaceVariant
+    )
+}
+
+@Composable
+fun AnimatedCurrencyText(
+    amount: Double,
+    currency: CurrencyOption,
+    modifier: Modifier = Modifier,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.headlineMedium,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    showSign: Boolean = false,
+    hide: Boolean = false
+) {
+    val animated by animateFloatAsState(
+        targetValue = amount.toFloat(),
+        animationSpec = tween(durationMillis = 420),
+        label = "currency_counter"
+    )
+    Text(
+        text = CurrencyFormatter.format(animated.toDouble(), currency, showSign = showSign, hide = hide),
+        style = style,
+        color = color,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun SectionHeader(
+    title: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        if (actionLabel != null && onAction != null) {
+            TextButton(
+                onClick = onAction,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun EmptyStatePanel(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    CleanCard(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalSpendWiseColors.current.mutedText
+            )
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.height(14.dp))
+                OutlinedButton(
+                    onClick = onAction,
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(actionLabel)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LoadingStatePanel(
+    message: String = "Loading...",
+    modifier: Modifier = Modifier
+) {
+    CleanCard(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = LocalSpendWiseColors.current.mutedText)
+        }
+    }
+}
+
+@Composable
+fun ErrorStatePanel(
+    message: String,
+    actionLabel: String? = null,
+    onRetry: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val semantic = LocalSpendWiseColors.current
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = semantic.negativeContainer
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = semantic.negative, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(message, style = MaterialTheme.typography.bodySmall, color = semantic.negative, modifier = Modifier.weight(1f))
+            if (actionLabel != null && onRetry != null) {
+                TextButton(onClick = onRetry) { Text(actionLabel, color = semantic.negative) }
+            }
+        }
+    }
+}
+
+/**
+ * Clean Markdown renderer for AI Financial Assistant responses.
+ * Renders headings (#, ##, ###), bold (**text**), italic (*text*), inline code (`code`),
+ * bullet lists (- / *), numbered lists (1. ), and positive/negative currency tinting.
+ */
+@Composable
+fun FormattedMarkdownText(
+    markdown: String,
+    baseColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val semantic = LocalSpendWiseColors.current
+    val lines = remember(markdown) { markdown.replace("\r\n", "\n").split("\n") }
+
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        lines.forEach { rawLine ->
+            val trimmed = rawLine.trim()
+            if (trimmed.isEmpty()) {
+                Spacer(Modifier.height(2.dp))
+                return@forEach
+            }
+
+            when {
+                trimmed.startsWith("### ") -> {
+                    Text(
+                        text = parseInlineMarkdown(trimmed.removePrefix("### "), baseColor, semantic.positive, semantic.negative, MaterialTheme.colorScheme.surfaceVariant),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = baseColor,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+                trimmed.startsWith("## ") -> {
+                    Text(
+                        text = parseInlineMarkdown(trimmed.removePrefix("## "), baseColor, semantic.positive, semantic.negative, MaterialTheme.colorScheme.surfaceVariant),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = baseColor,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+                trimmed.startsWith("# ") -> {
+                    Text(
+                        text = parseInlineMarkdown(trimmed.removePrefix("# "), baseColor, semantic.positive, semantic.negative, MaterialTheme.colorScheme.surfaceVariant),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
+                        color = baseColor,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+                trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("• ") -> {
+                    val body = trimmed.drop(2).trimStart()
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Text(
+                            text = "•",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            color = semantic.mutedText,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+                        Text(
+                            text = parseInlineMarkdown(body, baseColor, semantic.positive, semantic.negative, MaterialTheme.colorScheme.surfaceVariant),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = baseColor,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                trimmed.matches(Regex("^\\d+\\.\\s+.*")) -> {
+                    val dotIdx = trimmed.indexOf('.')
+                    val prefix = trimmed.substring(0, dotIdx + 1)
+                    val body = trimmed.substring(dotIdx + 1).trimStart()
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Text(
+                            text = prefix,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = semantic.mutedText,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+                        Text(
+                            text = parseInlineMarkdown(body, baseColor, semantic.positive, semantic.negative, MaterialTheme.colorScheme.surfaceVariant),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = baseColor,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                trimmed == "---" || trimmed == "***" -> {
+                    HorizontalDivider(color = semantic.border, modifier = Modifier.padding(vertical = 4.dp))
+                }
+                else -> {
+                    Text(
+                        text = parseInlineMarkdown(trimmed, baseColor, semantic.positive, semantic.negative, MaterialTheme.colorScheme.surfaceVariant),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = baseColor
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val INLINE_TOKEN_REGEX = Regex(
+    "(\\*\\*[^*]+\\*\\*|`[^`]+`|\\*[^*]+\\*|[-+]?[৳$€£₹][0-9][0-9,]*(?:\\.[0-9]+)?)"
+)
+
+private fun parseInlineMarkdown(
+    text: String,
+    baseColor: Color,
+    positiveColor: Color,
+    negativeColor: Color,
+    codeBg: Color
+): AnnotatedString = buildAnnotatedString {
+    var cursor = 0
+    for (match in INLINE_TOKEN_REGEX.findAll(text)) {
+        if (match.range.first > cursor) {
+            append(text.substring(cursor, match.range.first))
+        }
+        val token = match.value
+        when {
+            token.startsWith("**") && token.endsWith("**") && token.length > 4 -> {
+                val inner = token.substring(2, token.length - 2)
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = baseColor)) {
+                    append(parseInlineMarkdown(inner, baseColor, positiveColor, negativeColor, codeBg))
+                }
+            }
+            token.startsWith("`") && token.endsWith("`") && token.length > 2 -> {
+                withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = codeBg.copy(alpha = 0.7f))) {
+                    append(token.substring(1, token.length - 1))
+                }
+            }
+            token.startsWith("*") && token.endsWith("*") && token.length > 2 -> {
+                withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                    append(token.substring(1, token.length - 1))
+                }
+            }
+            token.startsWith("+") -> {
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = positiveColor)) {
+                    append(token)
+                }
+            }
+            token.startsWith("-") -> {
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = negativeColor)) {
+                    append(token)
+                }
+            }
+            else -> {
+                withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = baseColor)) {
+                    append(token)
+                }
+            }
+        }
+        cursor = match.range.last + 1
+    }
+    if (cursor < text.length) {
+        append(text.substring(cursor))
+    }
+}
+
+@Composable
+fun CategoryIconBadge(
+    iconKey: String,
+    colorIndex: Int = 0,
+    sizeDp: Int = 38
+) {
+    val accent = ChartPalette[colorIndex.mod(ChartPalette.size)]
+    Box(
+        modifier = Modifier
+            .size(sizeDp.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(accent.copy(alpha = 0.14f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = categoryIconForKey(iconKey),
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size((sizeDp * 0.52f).dp)
+        )
+    }
+}
+
+fun categoryIconForKey(key: String): ImageVector = when (key) {
+    "restaurant" -> Icons.Outlined.Restaurant
+    "shopping_basket" -> Icons.Outlined.ShoppingBasket
+    "directions_car" -> Icons.Outlined.DirectionsCar
+    "home" -> Icons.Outlined.Home
+    "bolt" -> Icons.Outlined.Bolt
+    "shopping_bag" -> Icons.Outlined.ShoppingBag
+    "school" -> Icons.Outlined.School
+    "local_hospital" -> Icons.Outlined.LocalHospital
+    "movie" -> Icons.Outlined.Movie
+    "spa" -> Icons.Outlined.Spa
+    "wifi" -> Icons.Outlined.Wifi
+    "autorenew" -> Icons.Outlined.Autorenew
+    "family_restroom" -> Icons.Outlined.People
+    "payments" -> Icons.Outlined.Payments
+    "laptop" -> Icons.Outlined.Laptop
+    "store" -> Icons.Outlined.Storefront
+    "menu_book" -> Icons.Outlined.MenuBook
+    "card_giftcard" -> Icons.Outlined.CardGiftcard
+    "trending_up" -> Icons.Outlined.TrendingUp
+    "shield" -> Icons.Outlined.VerifiedUser
+    "target" -> Icons.Outlined.Flag
+    "transfer" -> Icons.Outlined.SwapHoriz
+    else -> Icons.Outlined.Category
+}
+
+fun accountIconForType(type: AccountType): ImageVector = when (type) {
+    AccountType.CASH -> Icons.Outlined.Wallet
+    AccountType.BANK -> Icons.Outlined.AccountBalance
+    AccountType.MFS -> Icons.Outlined.PhoneAndroid
+    AccountType.SAVINGS -> Icons.Outlined.Savings
+    AccountType.OTHER -> Icons.Outlined.CreditCard
+}
+
+fun billIconForType(type: BillType): ImageVector = when (type) {
+    BillType.ELECTRICITY -> Icons.Outlined.Bolt
+    BillType.GAS -> Icons.Outlined.LocalFireDepartment
+    BillType.WATER -> Icons.Outlined.WaterDrop
+    BillType.INTERNET -> Icons.Outlined.Wifi
+    BillType.MOBILE_RECHARGE -> Icons.Outlined.Smartphone
+    BillType.RENT -> Icons.Outlined.Home
+    BillType.CREDIT_CARD -> Icons.Outlined.CreditCard
+    BillType.OTHER -> Icons.Outlined.ReceiptLong
+}

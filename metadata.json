@@ -1,0 +1,6 @@
+{
+  "name": "SpendWise",
+  "description": "Personal finance, budgeting, savings goals, and expense tracking app tailored for Bangladesh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

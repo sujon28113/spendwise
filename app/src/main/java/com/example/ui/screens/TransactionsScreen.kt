@@ -1,0 +1,538 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import com.example.data.local.*
+import com.example.data.preferences.CurrencyOption
+import com.example.domain.AnalyticsPeriod
+import com.example.domain.CurrencyFormatter
+import com.example.domain.FinanceCalculator
+import com.example.ui.SpendWiseUiState
+import com.example.ui.components.CategoryIconBadge
+import com.example.ui.components.CleanCard
+import com.example.ui.components.EmptyStatePanel
+import com.example.ui.theme.LocalSpendWiseColors
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+enum class TransactionSort(val label: String) {
+    DATE_DESC("Newest"),
+    DATE_ASC("Oldest"),
+    AMOUNT_DESC("Highest"),
+    AMOUNT_ASC("Lowest")
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TransactionsScreen(
+    state: SpendWiseUiState,
+    onEditTransaction: (TransactionEntity) -> Unit,
+    onDeleteTransaction: (TransactionEntity) -> Unit,
+    onQuickAdd: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val semantic = LocalSpendWiseColors.current
+    val currency = state.preferences.currency
+    val hide = state.preferences.hideBalances
+
+    var searchQuery by remember { mutableStateOf("") }
+    var typeFilter by remember { mutableStateOf<TransactionType?>(null) }
+    var accountFilterId by remember { mutableStateOf<Long?>(null) }
+    var categoryFilterId by remember { mutableStateOf<Long?>(null) }
+    var datePeriodFilter by remember { mutableStateOf<AnalyticsPeriod?>(null) }
+    var customStartMillis by remember { mutableStateOf<Long?>(null) }
+    var customEndMillis by remember { mutableStateOf<Long?>(null) }
+    var showCustomDateDialog by remember { mutableStateOf(false) }
+    var sortOption by remember { mutableStateOf(TransactionSort.DATE_DESC) }
+    var inspectingTx by remember { mutableStateOf<TransactionEntity?>(null) }
+    var pendingDelete by remember { mutableStateOf<TransactionEntity?>(null) }
+
+    val catMap = remember(state.categories) { state.categories.associateBy { it.id } }
+    val accMap = remember(state.accounts) { state.accounts.associateBy { it.id } }
+    val goalMap = remember(state.goals) { state.goals.associateBy { it.id } }
+
+    if (showCustomDateDialog) {
+        val rangeState = rememberDateRangePickerState(
+            initialSelectedStartDateMillis = customStartMillis,
+            initialSelectedEndDateMillis = customEndMillis
+        )
+        DatePickerDialog(
+            onDismissRequest = { showCustomDateDialog = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    val s = rangeState.selectedStartDateMillis
+                    val e = rangeState.selectedEndDateMillis
+                    if (s != null) {
+                        customStartMillis = s
+                        customEndMillis = (e ?: s) + 86_399_999L
+                        datePeriodFilter = AnalyticsPeriod.CUSTOM
+                    }
+                    showCustomDateDialog = false
+                }) { Text("Apply") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCustomDateDialog = false }) { Text("Cancel") }
+            }
+        ) {
+            DateRangePicker(state = rangeState, modifier = Modifier.height(420.dp))
+        }
+    }
+
+    if (inspectingTx != null) {
+        val tx = inspectingTx!!
+        TransactionDetailSheet(
+            tx = tx,
+            category = tx.categoryId?.let { catMap[it] },
+            accountName = accMap[tx.accountId]?.name ?: "Account",
+            toAccountName = tx.toAccountId?.let { accMap[it]?.name },
+            goalName = tx.goalId?.let { goalMap[it]?.name },
+            currency = currency,
+            hide = hide,
+            onDismiss = { inspectingTx = null },
+            onEdit = {
+                inspectingTx = null
+                onEditTransaction(tx)
+            },
+            onDelete = {
+                inspectingTx = null
+                pendingDelete = tx
+            }
+        )
+    }
+
+    val filtered = remember(
+        state.transactions, searchQuery, typeFilter, accountFilterId, categoryFilterId,
+        datePeriodFilter, customStartMillis, customEndMillis, sortOption, state.preferences.firstDayOfMonth
+    ) {
+        val range = datePeriodFilter?.let {
+            FinanceCalculator.rangeForPeriod(
+                period = it,
+                firstDayOfMonth = state.preferences.firstDayOfMonth,
+                customStart = customStartMillis,
+                customEnd = customEndMillis
+            )
+        }
+        val q = searchQuery.trim().lowercase()
+        val list = state.transactions.filter { tx ->
+            val matchQuery = q.isEmpty() ||
+                tx.title.lowercase().contains(q) ||
+                tx.notes.lowercase().contains(q) ||
+                tx.tags.lowercase().contains(q) ||
+                (catMap[tx.categoryId]?.name?.lowercase()?.contains(q) == true) ||
+                (accMap[tx.accountId]?.name?.lowercase()?.contains(q) == true)
+            val matchType = typeFilter == null || tx.type == typeFilter
+            val matchAccount = accountFilterId == null || tx.accountId == accountFilterId || tx.toAccountId == accountFilterId
+            val matchCategory = categoryFilterId == null || tx.categoryId == categoryFilterId
+            val matchDate = range == null || tx.timestamp in range.startMillis..range.endMillis
+            matchQuery && matchType && matchAccount && matchCategory && matchDate
+        }
+        when (sortOption) {
+            TransactionSort.DATE_DESC -> list.sortedByDescending { it.timestamp }
+            TransactionSort.DATE_ASC -> list.sortedBy { it.timestamp }
+            TransactionSort.AMOUNT_DESC -> list.sortedByDescending { it.amount }
+            TransactionSort.AMOUNT_ASC -> list.sortedBy { it.amount }
+        }
+    }
+
+    val filteredIncome = remember(filtered) {
+        filtered.filter { it.type == TransactionType.INCOME }.sumOf { it.amount }
+    }
+    val filteredExpense = remember(filtered) {
+        filtered.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
+    }
+
+    val dateHeaderFmt = remember { SimpleDateFormat("EEE, dd MMM yyyy", Locale.ENGLISH) }
+    val grouped = remember(filtered) {
+        filtered.groupBy { tx -> dayBucketLabel(tx.timestamp, dateHeaderFmt) }
+    }
+
+    if (pendingDelete != null) {
+        val delTx = pendingDelete!!
+        val extra = if (delTx.goalId != null) " Linked goal balance will also be adjusted." else ""
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete Transaction?") },
+            text = { Text("Remove '${delTx.title}' (${CurrencyFormatter.format(delTx.amount, currency)})? Account balances will be recalculated.$extra") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeleteTransaction(delTx)
+                    pendingDelete = null
+                }) {
+                    Text("Delete", color = semantic.negative)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+            }
+        )
+    }
+
+    val hasFilters = searchQuery.isNotEmpty() || typeFilter != null || accountFilterId != null ||
+        categoryFilterId != null || datePeriodFilter != null
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Transactions", style = MaterialTheme.typography.headlineSmall)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (hasFilters) {
+                        TextButton(onClick = {
+                            searchQuery = ""
+                            typeFilter = null
+                            accountFilterId = null
+                            categoryFilterId = null
+                            datePeriodFilter = null
+                        }) {
+                            Text("Reset")
+                        }
+                    }
+                    Text(
+                        text = "${filtered.size} entries",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = semantic.mutedText
+                    )
+                }
+            }
+        }
+
+        // Instant Search
+        item {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Search title, notes, category, account, tags...") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Outlined.Close, contentDescription = "Clear search")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().testTag("transactions_search_input")
+            )
+        }
+
+        // Filters Row 1: Type + Period (including Custom)
+        item {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = typeFilter == null,
+                    onClick = { typeFilter = null },
+                    label = { Text("All Types") }
+                )
+                listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER).forEach { t ->
+                    FilterChip(
+                        selected = typeFilter == t,
+                        onClick = { typeFilter = if (typeFilter == t) null else t },
+                        label = { Text(t.label) }
+                    )
+                }
+                listOf(
+                    AnalyticsPeriod.THIS_WEEK,
+                    AnalyticsPeriod.THIS_MONTH,
+                    AnalyticsPeriod.LAST_MONTH,
+                    AnalyticsPeriod.THIS_YEAR
+                ).forEach { p ->
+                    FilterChip(
+                        selected = datePeriodFilter == p,
+                        onClick = { datePeriodFilter = if (datePeriodFilter == p) null else p },
+                        label = { Text(p.label) }
+                    )
+                }
+                FilterChip(
+                    selected = datePeriodFilter == AnalyticsPeriod.CUSTOM,
+                    onClick = { showCustomDateDialog = true },
+                    leadingIcon = { Icon(Icons.Outlined.DateRange, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    label = { Text("Custom") }
+                )
+            }
+        }
+
+        // Filters Row 2: Accounts + All Categories + Sort
+        item {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AssistChip(
+                    onClick = {
+                        val nextIdx = (sortOption.ordinal + 1) % TransactionSort.entries.size
+                        sortOption = TransactionSort.entries[nextIdx]
+                    },
+                    leadingIcon = { Icon(Icons.Outlined.Sort, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    label = { Text("Sort: ${sortOption.label}") }
+                )
+                state.accounts.forEach { acc ->
+                    FilterChip(
+                        selected = accountFilterId == acc.id,
+                        onClick = { accountFilterId = if (accountFilterId == acc.id) null else acc.id },
+                        label = { Text(acc.name) }
+                    )
+                }
+                state.categories.forEach { cat ->
+                    FilterChip(
+                        selected = categoryFilterId == cat.id,
+                        onClick = { categoryFilterId = if (categoryFilterId == cat.id) null else cat.id },
+                        label = { Text(cat.name) }
+                    )
+                }
+            }
+        }
+
+        // Filtered Monthly / Period Summary Header
+        item {
+            CleanCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column {
+                        Text("Income", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
+                        Text(
+                            CurrencyFormatter.format(filteredIncome, currency, hide = hide),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = semantic.positive
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Expenses", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
+                        Text(
+                            CurrencyFormatter.format(filteredExpense, currency, hide = hide),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = semantic.negative
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("Net Cash Flow", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
+                        Text(
+                            CurrencyFormatter.format(filteredIncome - filteredExpense, currency, showSign = true, hide = hide),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+
+        if (filtered.isEmpty()) {
+            item {
+                EmptyStatePanel(
+                    icon = Icons.Outlined.ReceiptLong,
+                    title = if (state.transactions.isEmpty()) "No transactions recorded" else "No matching transactions",
+                    subtitle = if (state.transactions.isEmpty()) {
+                        "Your financial ledger is clean. Tap + to add an entry."
+                    } else {
+                        "Try clearing one of your active search or filter chips."
+                    },
+                    actionLabel = if (state.transactions.isEmpty()) "Add Transaction" else "Reset Filters",
+                    onAction = {
+                        if (state.transactions.isEmpty()) onQuickAdd()
+                        else {
+                            searchQuery = ""
+                            typeFilter = null
+                            accountFilterId = null
+                            categoryFilterId = null
+                            datePeriodFilter = null
+                        }
+                    }
+                )
+            }
+        } else {
+            grouped.forEach { (dayLabel, dayItems) ->
+                item(key = "header_$dayLabel") {
+                    Text(
+                        text = dayLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = semantic.mutedText,
+                        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                    )
+                }
+                items(dayItems, key = { it.id }) { tx ->
+                    TransactionRowCard(
+                        tx = tx,
+                        category = tx.categoryId?.let { catMap[it] },
+                        accountName = accMap[tx.accountId]?.name ?: "Account",
+                        toAccountName = tx.toAccountId?.let { accMap[it]?.name },
+                        currency = currency,
+                        hide = hide,
+                        onClick = { inspectingTx = tx }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TransactionDetailSheet(
+    tx: TransactionEntity,
+    category: CategoryEntity?,
+    accountName: String,
+    toAccountName: String?,
+    goalName: String?,
+    currency: CurrencyOption,
+    hide: Boolean,
+    onDismiss: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val semantic = LocalSpendWiseColors.current
+    val fullDateFmt = remember { SimpleDateFormat("EEEE, dd MMM yyyy · hh:mm a", Locale.ENGLISH) }
+    val amountColor = when (tx.type) {
+        TransactionType.INCOME, TransactionType.GOAL_WITHDRAWAL -> semantic.positive
+        TransactionType.EXPENSE, TransactionType.GOAL_CONTRIBUTION -> semantic.negative
+        TransactionType.TRANSFER -> MaterialTheme.colorScheme.onSurface
+    }
+    val signedText = when (tx.type) {
+        TransactionType.INCOME, TransactionType.GOAL_WITHDRAWAL -> "+${CurrencyFormatter.format(tx.amount, currency, hide = hide)}"
+        TransactionType.EXPENSE -> "-${CurrencyFormatter.format(tx.amount, currency, hide = hide)}"
+        TransactionType.TRANSFER, TransactionType.GOAL_CONTRIBUTION -> CurrencyFormatter.format(tx.amount, currency, hide = hide)
+    }
+    val isGoalLinked = tx.type == TransactionType.GOAL_CONTRIBUTION || tx.type == TransactionType.GOAL_WITHDRAWAL
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CategoryIconBadge(
+                    iconKey = when (tx.type) {
+                        TransactionType.TRANSFER -> "transfer"
+                        TransactionType.GOAL_CONTRIBUTION, TransactionType.GOAL_WITHDRAWAL -> "target"
+                        else -> category?.iconKey ?: "category"
+                    },
+                    colorIndex = category?.colorIndex ?: 0,
+                    sizeDp = 44
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(tx.title, style = MaterialTheme.typography.titleLarge)
+                    Text(tx.type.label, style = MaterialTheme.typography.labelMedium, color = semantic.mutedText)
+                }
+            }
+
+            Text(
+                text = signedText,
+                style = MaterialTheme.typography.displaySmall,
+                color = amountColor
+            )
+
+            CleanCard(contentPadding = PaddingValues(14.dp)) {
+                DetailLine("Date & Time", fullDateFmt.format(Date(tx.timestamp)))
+                if (tx.type == TransactionType.TRANSFER && toAccountName != null) {
+                    HorizontalDivider(color = semantic.border, modifier = Modifier.padding(vertical = 8.dp))
+                    DetailLine("Transfer Route", "$accountName → $toAccountName")
+                } else {
+                    HorizontalDivider(color = semantic.border, modifier = Modifier.padding(vertical = 8.dp))
+                    DetailLine("Account", accountName)
+                }
+                if (category != null) {
+                    HorizontalDivider(color = semantic.border, modifier = Modifier.padding(vertical = 8.dp))
+                    DetailLine("Category", category.name)
+                }
+                if (goalName != null) {
+                    HorizontalDivider(color = semantic.border, modifier = Modifier.padding(vertical = 8.dp))
+                    DetailLine("Savings Goal", goalName)
+                }
+                if (tx.notes.isNotBlank()) {
+                    HorizontalDivider(color = semantic.border, modifier = Modifier.padding(vertical = 8.dp))
+                    DetailLine("Notes", tx.notes)
+                }
+                if (tx.tags.isNotBlank()) {
+                    HorizontalDivider(color = semantic.border, modifier = Modifier.padding(vertical = 8.dp))
+                    DetailLine("Tags", tx.tags)
+                }
+            }
+
+            if (isGoalLinked) {
+                Text(
+                    text = "Goal movements automatically update your goal reserve and account balance. Deleting this entry will reverse both.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = semantic.mutedText
+                )
+            }
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (!isGoalLinked) {
+                    Button(
+                        onClick = onEdit,
+                        modifier = Modifier.weight(1f).height(48.dp).testTag("tx_detail_edit"),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Edit")
+                    }
+                }
+                OutlinedButton(
+                    onClick = onDelete,
+                    modifier = Modifier.weight(1f).height(48.dp).testTag("tx_detail_delete"),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = semantic.negative, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Delete", color = semantic.negative)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailLine(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = LocalSpendWiseColors.current.mutedText)
+        Spacer(Modifier.width(12.dp))
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+private fun dayBucketLabel(timestamp: Long, fmt: SimpleDateFormat): String {
+    val nowCal = Calendar.getInstance()
+    val txCal = Calendar.getInstance().apply { timeInMillis = timestamp }
+    val sameYear = nowCal.get(Calendar.YEAR) == txCal.get(Calendar.YEAR)
+    val dayDiff = nowCal.get(Calendar.DAY_OF_YEAR) - txCal.get(Calendar.DAY_OF_YEAR)
+    return when {
+        sameYear && dayDiff == 0 -> "Today"
+        sameYear && dayDiff == 1 -> "Yesterday"
+        else -> fmt.format(Date(timestamp))
+    }
+}

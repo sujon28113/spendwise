@@ -21,36 +21,32 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Read Gradle version
+        id: gradle
+        run: |
+          URL=$(grep '^distributionUrl=' gradle/wrapper/gradle-wrapper.properties | cut -d= -f2-)
+          VERSION=$(echo "$URL" | sed -E 's/.*gradle-([0-9.]+)-(bin|all)\.zip/\1/')
+
+          if [ -z "$VERSION" ] || [ "$VERSION" = "$URL" ]; then
+            echo "Could not determine Gradle version"
+            exit 1
+          fi
+
+          echo "Using Gradle version: $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ steps.gradle.outputs.version }}
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Locate Gradle wrapper
-        run: |
-          WRAPPER=$(find . -type f -name gradlew \
-            -not -path './.git/*' -print -quit)
-
-          if [ -z "$WRAPPER" ]; then
-            echo "ERROR: Gradle wrapper not found!"
-            echo "Repository contents:"
-            find . -maxdepth 4 -type f | head -200
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$WRAPPER")
-
-          echo "Found Gradle wrapper: $WRAPPER"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-
-          chmod +x "$WRAPPER"
-
       - name: Build debug APK
-        working-directory: ${{ env.PROJECT_DIR }}
-        run: ./gradlew assembleDebug
+        run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

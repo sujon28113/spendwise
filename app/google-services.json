@@ -1,0 +1,49 @@
+{
+  "project_info": {
+    "project_number": "733452770614",
+    "firebase_url": "https://devltc123.firebaseio.com",
+    "project_id": "devltc123",
+    "storage_bucket": "devltc123.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:733452770614:android:876c8a9cdf11d54447a797",
+        "android_client_info": {
+          "package_name": "com.aistudio.spendwisebd.vxqrkm"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDpScz7y9IRVA7ZL9ZzJM1YvfdfaE5lRXU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:733452770614:android:4dbb4e2637b075ee",
+        "android_client_info": {
+          "package_name": "com.monstalatoshi.sujon"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDpScz7y9IRVA7ZL9ZzJM1YvfdfaE5lRXU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

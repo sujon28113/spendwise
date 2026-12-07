@@ -17,12 +17,14 @@ import com.example.data.preferences.ThemeMode
 @Immutable
 data class SpendWiseColors(
     val positive: Color,
+    val positiveDeep: Color,
     val positiveContainer: Color,
     val negative: Color,
     val negativeContainer: Color,
     val warning: Color,
     val warningContainer: Color,
     val border: Color,
+    val hairlineDivider: Color,
     val mutedText: Color,
     val isDark: Boolean
 )
@@ -30,12 +32,14 @@ data class SpendWiseColors(
 val LocalSpendWiseColors = staticCompositionLocalOf {
     SpendWiseColors(
         positive = PositiveLight,
+        positiveDeep = PositiveDeepDark,
         positiveContainer = PositiveContainerLight,
         negative = NegativeLight,
         negativeContainer = NegativeContainerLight,
         warning = WarningLight,
         warningContainer = WarningContainerLight,
         border = LightBorder,
+        hairlineDivider = LightBorder.copy(alpha = 0.65f),
         mutedText = LightOnSurfaceVariant,
         isDark = false
     )
@@ -84,10 +88,10 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 val SpendWiseShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(18.dp),
-    extraLarge = RoundedCornerShape(22.dp)
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(24.dp)
 )
 
 @Composable
@@ -106,24 +110,28 @@ fun SpendWiseTheme(
     val semanticColors = if (useDark) {
         SpendWiseColors(
             positive = PositiveDark,
+            positiveDeep = PositiveDeepDark,
             positiveContainer = PositiveContainerDark,
             negative = NegativeDark,
             negativeContainer = NegativeContainerDark,
             warning = WarningDark,
             warningContainer = WarningContainerDark,
             border = DarkBorder,
+            hairlineDivider = Color.White.copy(alpha = 0.06f),
             mutedText = DarkOnSurfaceVariant,
             isDark = true
         )
     } else {
         SpendWiseColors(
             positive = PositiveLight,
+            positiveDeep = PositiveDeepDark,
             positiveContainer = PositiveContainerLight,
             negative = NegativeLight,
             negativeContainer = NegativeContainerLight,
             warning = WarningLight,
             warningContainer = WarningContainerLight,
             border = LightBorder,
+            hairlineDivider = LightBorder.copy(alpha = 0.65f),
             mutedText = LightOnSurfaceVariant,
             isDark = false
         )

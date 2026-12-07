@@ -202,28 +202,45 @@ fun IncomeExpenseComparisonBars(
         ) {
             if (points.isEmpty()) return@Canvas
             val groupWidth = size.width / points.size
-            val barWidth = (groupWidth * 0.28f).coerceIn(6.dp.toPx(), 18.dp.toPx())
-            val gap = 3.dp.toPx()
+            val barWidth = (groupWidth * 0.34f).coerceIn(10.dp.toPx(), 24.dp.toPx())
+            val gap = 4.dp.toPx()
             val chartHeight = size.height - 8.dp.toPx()
+            val radius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
 
             points.forEachIndexed { idx, pt ->
                 val centerX = idx * groupWidth + groupWidth / 2f
                 val isSelected = selectedIdx == null || selectedIdx == idx
                 val alpha = if (isSelected) 1f else 0.35f
-                val incH = ((pt.income / maxVal).toFloat() * chartHeight * anim).coerceAtLeast(2.dp.toPx())
-                val expH = ((pt.expense / maxVal).toFloat() * chartHeight * anim).coerceAtLeast(2.dp.toPx())
+                val incH = ((pt.income / maxVal).toFloat() * chartHeight * anim).coerceAtLeast(6.dp.toPx())
+                val expH = ((pt.expense / maxVal).toFloat() * chartHeight * anim).coerceAtLeast(6.dp.toPx())
+                val incTop = size.height - incH
+                val expTop = size.height - expH
 
                 drawRoundRect(
-                    color = semantic.positive.copy(alpha = alpha),
-                    topLeft = Offset(centerX - barWidth - gap / 2f, size.height - incH),
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            semantic.positive.copy(alpha = alpha),
+                            semantic.positiveDeep.copy(alpha = alpha)
+                        ),
+                        startY = incTop,
+                        endY = size.height
+                    ),
+                    topLeft = Offset(centerX - barWidth - gap / 2f, incTop),
                     size = Size(barWidth, incH),
-                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                    cornerRadius = radius
                 )
                 drawRoundRect(
-                    color = semantic.negative.copy(alpha = alpha),
-                    topLeft = Offset(centerX + gap / 2f, size.height - expH),
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFF52525B).copy(alpha = alpha),
+                            Color(0xFF27272A).copy(alpha = alpha)
+                        ),
+                        startY = expTop,
+                        endY = size.height
+                    ),
+                    topLeft = Offset(centerX + gap / 2f, expTop),
                     size = Size(barWidth, expH),
-                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                    cornerRadius = radius
                 )
             }
         }
@@ -251,9 +268,8 @@ fun SpendingTrendLineChart(
     hideBalances: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val lineColor = ChartPalette.first()
-    val gridColor = LocalSpendWiseColors.current.border
-    val muted = LocalSpendWiseColors.current.mutedText
+    val semantic = LocalSpendWiseColors.current
+    val muted = semantic.mutedText
     val maxVal = max(1.0, points.maxOfOrNull { it.expense } ?: 1.0)
     val anim by animateFloatAsState(targetValue = 1f, animationSpec = tween(550), label = "trend_line")
     var selectedIdx by remember(points) { mutableStateOf<Int?>(null) }
@@ -261,70 +277,61 @@ fun SpendingTrendLineChart(
     Column(modifier = modifier.fillMaxWidth()) {
         val sel = selectedIdx?.let { points.getOrNull(it) }
         if (sel != null && currency != null) {
-            Text(
-                text = "${sel.label} (${sel.yearMonth}): ${CurrencyFormatter.format(sel.expense, currency, hide = hideBalances)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(bottom = 6.dp)
-            )
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp)
+            ) {
+                Text(
+                    text = "${sel.label} (${sel.yearMonth}): ${CurrencyFormatter.format(sel.expense, currency, hide = hideBalances)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
         }
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(132.dp)
+                .height(144.dp)
                 .pointerInput(points) {
                     detectTapGestures { offset ->
-                        if (points.size >= 2) {
+                        if (points.isNotEmpty()) {
                             val idx = ((offset.x / size.width) * points.size).toInt().coerceIn(0, points.lastIndex)
                             selectedIdx = if (selectedIdx == idx) null else idx
                         }
                     }
                 }
         ) {
-            if (points.size < 2) return@Canvas
-            val padH = 12.dp.toPx()
-            val padV = 12.dp.toPx()
-            val usableW = size.width - padH * 2
-            val usableH = size.height - padV * 2
+            if (points.isEmpty()) return@Canvas
+            val groupWidth = size.width / points.size
+            val barWidth = (groupWidth * 0.52f).coerceIn(14.dp.toPx(), 36.dp.toPx())
+            val chartHeight = size.height - 8.dp.toPx()
+            val radius = CornerRadius(10.dp.toPx(), 10.dp.toPx())
 
-            for (i in 0..2) {
-                val y = padV + (usableH / 2f) * i
-                drawLine(gridColor, Offset(padH, y), Offset(size.width - padH, y), strokeWidth = 1.dp.toPx())
-            }
+            points.forEachIndexed { idx, pt ->
+                val centerX = idx * groupWidth + groupWidth / 2f
+                val isSelected = selectedIdx == null || selectedIdx == idx
+                val alpha = if (isSelected) 1f else 0.35f
+                val barH = ((pt.expense / maxVal).toFloat() * chartHeight * anim).coerceAtLeast(8.dp.toPx())
+                val topY = size.height - barH
 
-            val coords = points.mapIndexed { idx, pt ->
-                val x = padH + (idx.toFloat() / (points.size - 1)) * usableW
-                val norm = (pt.expense / maxVal).toFloat() * anim
-                val y = padV + usableH * (1f - norm)
-                Offset(x, y)
-            }
-
-            val fillPath = Path().apply {
-                moveTo(coords.first().x, size.height - padV)
-                coords.forEach { lineTo(it.x, it.y) }
-                lineTo(coords.last().x, size.height - padV)
-                close()
-            }
-            drawPath(
-                path = fillPath,
-                brush = Brush.verticalGradient(
-                    listOf(lineColor.copy(alpha = 0.22f), Color.Transparent)
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            semantic.positive.copy(alpha = alpha),
+                            semantic.positiveDeep.copy(alpha = alpha)
+                        ),
+                        startY = topY,
+                        endY = size.height
+                    ),
+                    topLeft = Offset(centerX - barWidth / 2f, topY),
+                    size = Size(barWidth, barH),
+                    cornerRadius = radius
                 )
-            )
-
-            val path = Path().apply {
-                moveTo(coords.first().x, coords.first().y)
-                for (i in 1 until coords.size) {
-                    lineTo(coords[i].x, coords[i].y)
-                }
-            }
-            drawPath(path, color = lineColor, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
-            coords.forEachIndexed { idx, pt ->
-                val radius = if (selectedIdx == idx) 6.dp.toPx() else 4.dp.toPx()
-                drawCircle(color = lineColor, radius = radius, center = pt)
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
             points.forEachIndexed { idx, pt ->
                 Text(
@@ -349,10 +356,9 @@ fun NetWorthTrendChart(
     modifier: Modifier = Modifier
 ) {
     val semantic = LocalSpendWiseColors.current
-    val lineColor = semantic.positive
-    val gridColor = semantic.border
-    val minVal = snapshots.minOfOrNull { it.netWorth } ?: 0.0
-    val maxVal = snapshots.maxOfOrNull { it.netWorth } ?: 1.0
+    val visibleSnapshots = snapshots.takeLast(6)
+    val minVal = (visibleSnapshots.minOfOrNull { it.netWorth } ?: 0.0).coerceAtMost(0.0)
+    val maxVal = max(1.0, visibleSnapshots.maxOfOrNull { it.netWorth } ?: 1.0)
     val span = max(1.0, maxVal - minVal)
     val anim by animateFloatAsState(targetValue = 1f, animationSpec = tween(550), label = "nw_trend")
 
@@ -360,35 +366,35 @@ fun NetWorthTrendChart(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(120.dp)
+                .height(132.dp)
         ) {
-            if (snapshots.size < 2) return@Canvas
-            val padH = 12.dp.toPx()
-            val padV = 14.dp.toPx()
-            val usableW = size.width - padH * 2
-            val usableH = size.height - padV * 2
+            if (visibleSnapshots.isEmpty()) return@Canvas
+            val groupWidth = size.width / visibleSnapshots.size
+            val barWidth = (groupWidth * 0.52f).coerceIn(14.dp.toPx(), 36.dp.toPx())
+            val chartHeight = size.height - 8.dp.toPx()
+            val radius = CornerRadius(10.dp.toPx(), 10.dp.toPx())
 
-            for (i in 0..2) {
-                val y = padV + (usableH / 2f) * i
-                drawLine(gridColor, Offset(padH, y), Offset(size.width - padH, y), strokeWidth = 1.dp.toPx())
-            }
+            visibleSnapshots.forEachIndexed { idx, sn ->
+                val centerX = idx * groupWidth + groupWidth / 2f
+                val norm = ((sn.netWorth - minVal) / span).toFloat().coerceIn(0f, 1f)
+                val barH = (norm * chartHeight * anim).coerceAtLeast(8.dp.toPx())
+                val topY = size.height - barH
 
-            val coords = snapshots.mapIndexed { idx, sn ->
-                val x = padH + (idx.toFloat() / (snapshots.size - 1)) * usableW
-                val norm = ((sn.netWorth - minVal) / span).toFloat() * anim
-                val y = padV + usableH * (1f - norm)
-                Offset(x, y)
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(semantic.positive, semantic.positiveDeep),
+                        startY = topY,
+                        endY = size.height
+                    ),
+                    topLeft = Offset(centerX - barWidth / 2f, topY),
+                    size = Size(barWidth, barH),
+                    cornerRadius = radius
+                )
             }
-            val path = Path().apply {
-                moveTo(coords.first().x, coords.first().y)
-                for (i in 1 until coords.size) lineTo(coords[i].x, coords[i].y)
-            }
-            drawPath(path, color = lineColor, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
-            coords.forEach { drawCircle(color = lineColor, radius = 4.dp.toPx(), center = it) }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            snapshots.takeLast(6).forEach { sn ->
+            visibleSnapshots.forEach { sn ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                     Text(sn.yearMonth.takeLast(5), style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
                     Text(

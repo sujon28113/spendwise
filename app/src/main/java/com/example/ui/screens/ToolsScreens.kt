@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -214,9 +213,8 @@ fun AiAssistantScreen(
                                     else -> MaterialTheme.colorScheme.onSurface
                                 }
                                 Surface(
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedCornerShape(20.dp),
                                     color = bg,
-                                    border = if (msg.isUser || msg.isError) null else BorderStroke(1.dp, semantic.border),
                                     modifier = Modifier.widthIn(max = 330.dp)
                                 ) {
                                     Column(modifier = Modifier.padding(14.dp)) {
@@ -367,9 +365,8 @@ private fun AiTypingIndicator() {
         label = "d3"
     )
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, semantic.border)
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),

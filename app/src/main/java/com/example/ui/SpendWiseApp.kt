@@ -1,17 +1,14 @@
 package com.example.ui
 
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -19,12 +16,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -48,7 +47,7 @@ private enum class BottomTab(
     val tag: String
 ) {
     HOME("home", "Home", Icons.Filled.Home, Icons.Outlined.Home, "nav_home"),
-    TRANSACTIONS("transactions", "Transactions", Icons.Filled.ReceiptLong, Icons.Outlined.ReceiptLong, "nav_transactions"),
+    TRANSACTIONS("transactions", "Transaction", Icons.Filled.ReceiptLong, Icons.Outlined.ReceiptLong, "nav_transactions"),
     BUDGET("budget", "Budget", Icons.Filled.PieChart, Icons.Outlined.PieChart, "nav_budget"),
     GOALS("goals", "Goals", Icons.Filled.Flag, Icons.Outlined.Flag, "nav_goals"),
     MORE("more", "More", Icons.Filled.GridView, Icons.Outlined.GridView, "nav_more")
@@ -234,105 +233,15 @@ fun SpendWiseApp(
                     containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     contentWindowInsets = if (isPrimaryTab) WindowInsets.safeDrawing else WindowInsets(0, 0, 0, 0),
-                    floatingActionButton = {
-                        if (isPrimaryTab) {
-                            Column(
-                                horizontalAlignment = Alignment.End,
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                if (currentRoute == BottomTab.HOME.route) {
-                                    val semantic = LocalSpendWiseColors.current
-                                    val interactionSource = remember { MutableInteractionSource() }
-                                    val isPressed by interactionSource.collectIsPressedAsState()
-                                    val scale by animateFloatAsState(
-                                        targetValue = if (isPressed) 0.94f else 1f,
-                                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                        label = "ask_ai_fab_scale"
-                                    )
-                                    Surface(
-                                        onClick = {
-                                            navController.navigate(MoreRoutes.AI_ASSISTANT) {
-                                                launchSingleTop = true
-                                            }
-                                        },
-                                        interactionSource = interactionSource,
-                                        shape = RoundedCornerShape(16.dp),
-                                        color = MaterialTheme.colorScheme.surfaceVariant,
-                                        contentColor = MaterialTheme.colorScheme.onSurface,
-                                        border = BorderStroke(1.dp, semantic.positive.copy(alpha = 0.45f)),
-                                        shadowElevation = 6.dp,
-                                        modifier = Modifier
-                                            .scale(scale)
-                                            .heightIn(min = 48.dp)
-                                            .semantics { contentDescription = "Open AI Financial Assistant" }
-                                            .testTag("fab_ask_ai")
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.AutoAwesome,
-                                                contentDescription = null,
-                                                tint = semantic.positive,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Text(
-                                                text = "Ask AI",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        }
-                                    }
-                                }
-
-                                FloatingActionButton(
-                                    onClick = {
-                                        quickAddInitialType = null
-                                        showQuickAdd = true
-                                    },
-                                    shape = RoundedCornerShape(16.dp),
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.testTag("fab_add_transaction")
-                                ) {
-                                    Icon(Icons.Filled.Add, contentDescription = "Add Transaction")
-                                }
-                            }
-                        }
-                    },
                     bottomBar = {
                         if (!useRail && isPrimaryTab) {
-                            Column {
-                                HorizontalDivider(color = LocalSpendWiseColors.current.border, thickness = 1.dp)
-                                NavigationBar(
-                                    containerColor = MaterialTheme.colorScheme.surface,
-                                    tonalElevation = 0.dp
-                                ) {
-                                    BottomTab.entries.forEach { tab ->
-                                        val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
-                                        NavigationBarItem(
-                                            selected = selected,
-                                            onClick = { navigateToTab(tab.route) },
-                                            icon = {
-                                                Icon(
-                                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                    contentDescription = tab.label
-                                                )
-                                            },
-                                            label = {
-                                                Text(
-                                                    text = tab.label,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    maxLines = 1
-                                                )
-                                            },
-                                            modifier = Modifier.testTag(tab.tag)
-                                        )
-                                    }
-                                }
-                            }
+                            ObsidianBottomBar(
+                                tabs = BottomTab.entries,
+                                isSelected = { tab ->
+                                    currentDestination?.hierarchy?.any { it.route == tab.route } == true
+                                },
+                                onSelect = { tab -> navigateToTab(tab.route) }
+                            )
                         }
                     }
                 ) { innerPadding ->
@@ -370,6 +279,11 @@ fun SpendWiseApp(
                                     onOpenQuickAdd = {
                                         quickAddInitialType = null
                                         showQuickAdd = true
+                                    },
+                                    onOpenAiAssistant = {
+                                        navController.navigate(MoreRoutes.AI_ASSISTANT) {
+                                            launchSingleTop = true
+                                        }
                                     },
                                     onOpenAllTransactions = { navigateToTab(BottomTab.TRANSACTIONS.route) },
                                     onOpenBudget = { navigateToTab(BottomTab.BUDGET.route) },
@@ -572,6 +486,83 @@ fun SpendWiseApp(
                                     onResetAll = viewModel::resetAllData
                                 )
                             }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ObsidianBottomBar(
+    tabs: List<BottomTab>,
+    isSelected: (BottomTab) -> Boolean,
+    onSelect: (BottomTab) -> Unit
+) {
+    val bg = MaterialTheme.colorScheme.background
+    val pillBg = MaterialTheme.colorScheme.surfaceVariant
+    val activeColor = MaterialTheme.colorScheme.onSurface
+    val mutedColor = LocalSpendWiseColors.current.mutedText
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(14.dp)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color.Transparent, bg)
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(bg)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                tabs.forEach { tab ->
+                    val selected = isSelected(tab)
+                    val interaction = remember { MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(CircleShape)
+                            .background(if (selected) pillBg else Color.Transparent)
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = null,
+                                onClick = { onSelect(tab) }
+                            )
+                            .testTag(tab.tag)
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                contentDescription = tab.label,
+                                tint = if (selected) activeColor else mutedColor,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = tab.label,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                color = if (selected) activeColor else mutedColor,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }

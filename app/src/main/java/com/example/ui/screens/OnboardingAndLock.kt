@@ -5,7 +5,6 @@ import android.app.KeyguardManager
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -102,18 +101,21 @@ fun OnboardingScreen(
                         .fillMaxWidth()
                         .height(52.dp)
                         .testTag("onboarding_start_fresh_button"),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = CircleShape
                 ) {
                     Text("Start with Clean Ledger", style = MaterialTheme.typography.titleSmall)
                 }
-                OutlinedButton(
+                Button(
                     onClick = onStartWithSampleData,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
                         .testTag("onboarding_sample_data_button"),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, semantic.border)
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
                 ) {
                     Text("Explore with Sample BDT Data", style = MaterialTheme.typography.titleSmall)
                 }

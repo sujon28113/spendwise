@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -51,7 +52,7 @@ fun GoalsScreen(
     var editingGoal by remember { mutableStateOf<SavingsGoalEntity?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var showCalculator by remember { mutableStateOf(false) }
-    var historyGoal by remember { mutableStateOf<SavingsGoalEntity?>(null) }
+    var inspectingGoal by remember { mutableStateOf<SavingsGoalEntity?>(null) }
     var moveGoal by remember { mutableStateOf<Pair<SavingsGoalEntity, Boolean>?>(null) }
 
     if (showCreateDialog || editingGoal != null) {
@@ -75,8 +76,8 @@ fun GoalsScreen(
         )
     }
 
-    if (historyGoal != null) {
-        val g = historyGoal!!
+    if (inspectingGoal != null) {
+        val g = inspectingGoal!!
         val goalTx = remember(state.transactions, g.id) {
             state.transactions.filter { it.goalId == g.id }
         }
@@ -86,7 +87,15 @@ fun GoalsScreen(
             accMap = accMap,
             currency = currency,
             hide = hide,
-            onDismiss = { historyGoal = null }
+            onDismiss = { inspectingGoal = null },
+            onEdit = {
+                inspectingGoal = null
+                editingGoal = g
+            },
+            onDelete = {
+                inspectingGoal = null
+                onDeleteGoal(g)
+            }
         )
     }
 
@@ -112,8 +121,8 @@ fun GoalsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             Row(
@@ -130,24 +139,36 @@ fun GoalsScreen(
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
+                    Surface(
                         onClick = { showCalculator = true },
-                        modifier = Modifier.testTag("goal_calculator_button")
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .testTag("goal_calculator_button")
                     ) {
-                        Icon(
-                            Icons.Outlined.Calculate,
-                            contentDescription = "Goal Contribution Calculator",
-                            tint = MaterialTheme.colorScheme.secondary
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Outlined.Calculate,
+                                contentDescription = "Goal Contribution Calculator",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
                     }
-                    FilledTonalButton(
+                    Button(
                         onClick = { showCreateDialog = true },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                         modifier = Modifier.testTag("add_goal_button")
                     ) {
                         Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("New Goal")
+                        Text("New Goal", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -231,16 +252,16 @@ fun GoalsScreen(
                 val remaining = (goal.targetAmount - goal.savedAmount).coerceAtLeast(0.0)
                 val plan = FinanceCalculator.calculateGoalContributionPlan(goal.targetAmount, goal.savedAmount, goal.targetDate)
 
-                CleanCard {
+                CleanCard(onClick = { inspectingGoal = goal }) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        CategoryIconBadge(iconKey = goal.iconKey, colorIndex = if (goal.isCompleted) 2 else 1)
+                        CategoryIconBadge(iconKey = goal.iconKey, colorIndex = if (goal.isCompleted) 0 else 1, sizeDp = 40)
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(goal.name, style = MaterialTheme.typography.titleSmall)
+                                Text(goal.name, style = MaterialTheme.typography.titleMedium)
                                 if (goal.isCompleted) {
                                     Spacer(Modifier.width(6.dp))
                                     Icon(
@@ -258,24 +279,20 @@ fun GoalsScreen(
                                 Text("Target: ${dateFmt.format(Date(d))}", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
                             }
                         }
-                        IconButton(onClick = { historyGoal = goal }) {
-                            Icon(Icons.Outlined.History, contentDescription = "Contribution history", tint = semantic.mutedText)
-                        }
-                        IconButton(onClick = { editingGoal = goal }) {
-                            Icon(Icons.Outlined.Edit, contentDescription = "Edit goal", tint = semantic.mutedText)
-                        }
-                        IconButton(onClick = { onDeleteGoal(goal) }) {
-                            Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete goal", tint = semantic.mutedText)
-                        }
+                        Text(
+                            text = "$pct%",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = if (goal.isCompleted) semantic.positive else MaterialTheme.colorScheme.onSurface
+                        )
                     }
 
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
                     AnimatedProgressBar(
                         progress = ratio,
                         color = if (goal.isCompleted) semantic.positive else MaterialTheme.colorScheme.primary,
                         heightDp = 8
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(
                             text = "${CurrencyFormatter.format(goal.savedAmount, currency, hide = hide)} saved",
@@ -283,41 +300,51 @@ fun GoalsScreen(
                             color = semantic.positive
                         )
                         Text(
-                            text = if (goal.isCompleted) "$pct% complete" else "${CurrencyFormatter.format(remaining, currency, hide = hide)} left ($pct%)",
+                            text = if (goal.isCompleted) "Completed" else "${CurrencyFormatter.format(remaining, currency, hide = hide)} left",
                             style = MaterialTheme.typography.labelMedium,
                             color = semantic.mutedText
                         )
                     }
                     if (plan != null && !goal.isCompleted && plan.remainingAmount > 0) {
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(8.dp))
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceVariant
                         ) {
                             Text(
                                 text = "Monthly plan: ${CurrencyFormatter.format(plan.requiredMonthlyContribution, currency, hide = hide)}/mo for ${plan.monthsRemaining} mo",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(
                             onClick = { moveGoal = goal to true },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp)
+                            modifier = Modifier.weight(1f).height(44.dp),
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
                         ) {
-                            Text("Contribute")
+                            Text("Contribute", style = MaterialTheme.typography.labelLarge)
                         }
-                        OutlinedButton(
+                        Button(
                             onClick = { moveGoal = goal to false },
                             enabled = goal.savedAmount > 0,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp)
+                            modifier = Modifier.weight(1f).height(44.dp),
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                disabledContentColor = semantic.mutedText
+                            )
                         ) {
-                            Text("Withdraw")
+                            Text("Withdraw", style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
@@ -557,7 +584,9 @@ private fun GoalHistorySheet(
     accMap: Map<Long, AccountEntity>,
     currency: CurrencyOption,
     hide: Boolean,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val semantic = LocalSpendWiseColors.current
     val fmt = remember { SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.ENGLISH) }
@@ -571,9 +600,48 @@ private fun GoalHistorySheet(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("${goal.name} · History", style = MaterialTheme.typography.titleLarge)
+            Column {
+                Text(goal.name, style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "${CurrencyFormatter.format(goal.savedAmount, currency, hide = hide)} of ${CurrencyFormatter.format(goal.targetAmount, currency, hide = hide)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = semantic.mutedText
+                )
+            }
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = onEdit,
+                    modifier = Modifier.weight(1f).height(46.dp),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Edit Goal")
+                }
+                Button(
+                    onClick = onDelete,
+                    modifier = Modifier.weight(1f).height(46.dp),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = semantic.negative
+                    )
+                ) {
+                    Icon(Icons.Outlined.DeleteOutline, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Delete")
+                }
+            }
+
+            Text("Contribution History", style = MaterialTheme.typography.labelLarge, color = semantic.mutedText)
             if (transactions.isEmpty()) {
                 Text(
                     text = "No contributions or withdrawals recorded for this goal yet.",
@@ -581,7 +649,7 @@ private fun GoalHistorySheet(
                     color = semantic.mutedText
                 )
             } else {
-                CompactRowGroup {
+                CompactRowGroup(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
                     transactions.take(15).forEachIndexed { idx, tx ->
                         val isDeposit = tx.type == TransactionType.GOAL_CONTRIBUTION
                         val accName = accMap[tx.accountId]?.name ?: "Account"
@@ -608,7 +676,7 @@ private fun GoalHistorySheet(
                             )
                         }
                         if (idx < transactions.take(15).lastIndex) {
-                            HorizontalDivider(color = semantic.border)
+                            HorizontalDivider(color = semantic.hairlineDivider)
                         }
                     }
                 }

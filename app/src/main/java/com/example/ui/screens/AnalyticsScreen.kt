@@ -110,8 +110,8 @@ fun AnalyticsScreen(
     ) { pad ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(pad),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(18.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             item {
                 Row(
@@ -119,19 +119,20 @@ fun AnalyticsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AnalyticsPeriod.entries.filter { it != AnalyticsPeriod.CUSTOM }.forEach { period ->
-                        FilterChip(
+                        ObsidianFilterPill(
+                            label = period.label,
                             selected = selectedPeriod == period,
-                            onClick = { selectedPeriod = period },
-                            label = { Text(period.label) }
+                            onClick = { selectedPeriod = period }
                         )
                     }
-                    FilterChip(
+                    ObsidianFilterPill(
+                        label = "Custom",
                         selected = selectedPeriod == AnalyticsPeriod.CUSTOM,
-                        onClick = { showDateRangePicker = true },
-                        leadingIcon = { Icon(Icons.Outlined.DateRange, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                        label = { Text("Custom") }
+                        leadingIcon = Icons.Outlined.DateRange,
+                        onClick = { showDateRangePicker = true }
                     )
                 }
+                Spacer(Modifier.height(6.dp))
                 Text(
                     text = "${dateFmt.format(Date(range.startMillis))} – ${dateFmt.format(Date(range.endMillis))}",
                     style = MaterialTheme.typography.labelSmall,

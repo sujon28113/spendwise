@@ -3,8 +3,8 @@ package com.example.ui.screens
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.data.local.*
@@ -22,7 +23,9 @@ import com.example.domain.FinanceCalculator
 import com.example.ui.SpendWiseUiState
 import com.example.ui.components.CategoryIconBadge
 import com.example.ui.components.CleanCard
+import com.example.ui.components.CompactRowGroup
 import com.example.ui.components.EmptyStatePanel
+import com.example.ui.components.ObsidianFilterPill
 import com.example.ui.theme.LocalSpendWiseColors
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -186,8 +189,8 @@ fun TransactionsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             Row(
@@ -195,7 +198,14 @@ fun TransactionsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Transactions", style = MaterialTheme.typography.headlineSmall)
+                Column {
+                    Text("Transactions", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        text = "${filtered.size} entries",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = semantic.mutedText
+                    )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (hasFilters) {
                         TextButton(onClick = {
@@ -205,35 +215,63 @@ fun TransactionsScreen(
                             categoryFilterId = null
                             datePeriodFilter = null
                         }) {
-                            Text("Reset")
+                            Text("Reset", color = semantic.mutedText)
                         }
                     }
-                    Text(
-                        text = "${filtered.size} entries",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = semantic.mutedText
-                    )
+                    Button(
+                        onClick = onQuickAdd,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.height(38.dp)
+                    ) {
+                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Add", style = MaterialTheme.typography.labelLarge)
+                    }
                 }
             }
         }
 
-        // Instant Search
+        // Borderless Full-Pill Search
         item {
-            OutlinedTextField(
+            TextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search title, notes, category, account, tags...") },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                placeholder = {
+                    Text(
+                        "Search title, category, account, tags...",
+                        color = semantic.mutedText,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                },
+                leadingIcon = {
+                    Icon(Icons.Outlined.Search, contentDescription = null, tint = semantic.mutedText)
+                },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Outlined.Close, contentDescription = "Clear search")
+                            Icon(Icons.Outlined.Close, contentDescription = "Clear search", tint = semantic.mutedText)
                         }
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().testTag("transactions_search_input")
+                shape = CircleShape,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("transactions_search_input")
             )
         }
 
@@ -243,16 +281,16 @@ fun TransactionsScreen(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(
+                ObsidianFilterPill(
+                    label = "All Types",
                     selected = typeFilter == null,
-                    onClick = { typeFilter = null },
-                    label = { Text("All Types") }
+                    onClick = { typeFilter = null }
                 )
                 listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER).forEach { t ->
-                    FilterChip(
+                    ObsidianFilterPill(
+                        label = t.label,
                         selected = typeFilter == t,
-                        onClick = { typeFilter = if (typeFilter == t) null else t },
-                        label = { Text(t.label) }
+                        onClick = { typeFilter = if (typeFilter == t) null else t }
                     )
                 }
                 listOf(
@@ -261,59 +299,61 @@ fun TransactionsScreen(
                     AnalyticsPeriod.LAST_MONTH,
                     AnalyticsPeriod.THIS_YEAR
                 ).forEach { p ->
-                    FilterChip(
+                    ObsidianFilterPill(
+                        label = p.label,
                         selected = datePeriodFilter == p,
-                        onClick = { datePeriodFilter = if (datePeriodFilter == p) null else p },
-                        label = { Text(p.label) }
+                        onClick = { datePeriodFilter = if (datePeriodFilter == p) null else p }
                     )
                 }
-                FilterChip(
+                ObsidianFilterPill(
+                    label = "Custom",
                     selected = datePeriodFilter == AnalyticsPeriod.CUSTOM,
-                    onClick = { showCustomDateDialog = true },
-                    leadingIcon = { Icon(Icons.Outlined.DateRange, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                    label = { Text("Custom") }
+                    leadingIcon = Icons.Outlined.DateRange,
+                    onClick = { showCustomDateDialog = true }
                 )
             }
         }
 
-        // Filters Row 2: Accounts + All Categories + Sort
+        // Filters Row 2: Sort + Accounts (Cash, bKash, Nagad, etc.) + Categories
         item {
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AssistChip(
+                ObsidianFilterPill(
+                    label = "Sort: ${sortOption.label}",
+                    selected = false,
+                    leadingIcon = Icons.Outlined.Sort,
                     onClick = {
                         val nextIdx = (sortOption.ordinal + 1) % TransactionSort.entries.size
                         sortOption = TransactionSort.entries[nextIdx]
-                    },
-                    leadingIcon = { Icon(Icons.Outlined.Sort, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                    label = { Text("Sort: ${sortOption.label}") }
+                    }
                 )
                 state.accounts.forEach { acc ->
-                    FilterChip(
+                    ObsidianFilterPill(
+                        label = acc.name,
                         selected = accountFilterId == acc.id,
-                        onClick = { accountFilterId = if (accountFilterId == acc.id) null else acc.id },
-                        label = { Text(acc.name) }
+                        onClick = { accountFilterId = if (accountFilterId == acc.id) null else acc.id }
                     )
                 }
                 state.categories.forEach { cat ->
-                    FilterChip(
+                    ObsidianFilterPill(
+                        label = cat.name,
                         selected = categoryFilterId == cat.id,
-                        onClick = { categoryFilterId = if (categoryFilterId == cat.id) null else cat.id },
-                        label = { Text(cat.name) }
+                        onClick = { categoryFilterId = if (categoryFilterId == cat.id) null else cat.id }
                     )
                 }
             }
         }
 
-        // Filtered Monthly / Period Summary Header
+        // Filtered Summary Card
         item {
-            CleanCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
+            CleanCard(contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
                         Text("Income", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             CurrencyFormatter.format(filteredIncome, currency, hide = hide),
                             style = MaterialTheme.typography.titleSmall,
@@ -322,6 +362,7 @@ fun TransactionsScreen(
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Expenses", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             CurrencyFormatter.format(filteredExpense, currency, hide = hide),
                             style = MaterialTheme.typography.titleSmall,
@@ -330,6 +371,7 @@ fun TransactionsScreen(
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text("Net Cash Flow", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             CurrencyFormatter.format(filteredIncome - filteredExpense, currency, showSign = true, hide = hide),
                             style = MaterialTheme.typography.titleSmall,
@@ -346,9 +388,9 @@ fun TransactionsScreen(
                     icon = Icons.Outlined.ReceiptLong,
                     title = if (state.transactions.isEmpty()) "No transactions recorded" else "No matching transactions",
                     subtitle = if (state.transactions.isEmpty()) {
-                        "Your financial ledger is clean. Tap + to add an entry."
+                        "Your financial ledger is clean. Tap + Add to record an entry."
                     } else {
-                        "Try clearing one of your active search or filter chips."
+                        "Try clearing one of your active search or filter pills."
                     },
                     actionLabel = if (state.transactions.isEmpty()) "Add Transaction" else "Reset Filters",
                     onAction = {
@@ -365,24 +407,34 @@ fun TransactionsScreen(
             }
         } else {
             grouped.forEach { (dayLabel, dayItems) ->
-                item(key = "header_$dayLabel") {
-                    Text(
-                        text = dayLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = semantic.mutedText,
-                        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
-                    )
-                }
-                items(dayItems, key = { it.id }) { tx ->
-                    TransactionRowCard(
-                        tx = tx,
-                        category = tx.categoryId?.let { catMap[it] },
-                        accountName = accMap[tx.accountId]?.name ?: "Account",
-                        toAccountName = tx.toAccountId?.let { accMap[it]?.name },
-                        currency = currency,
-                        hide = hide,
-                        onClick = { inspectingTx = tx }
-                    )
+                item(key = "day_group_$dayLabel") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = dayLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = semantic.mutedText,
+                            modifier = Modifier.padding(top = 6.dp, start = 4.dp)
+                        )
+                        CompactRowGroup {
+                            dayItems.forEachIndexed { idx, tx ->
+                                TransactionRowItem(
+                                    tx = tx,
+                                    category = tx.categoryId?.let { catMap[it] },
+                                    accountName = accMap[tx.accountId]?.name ?: "Account",
+                                    toAccountName = tx.toAccountId?.let { accMap[it]?.name },
+                                    currency = currency,
+                                    hide = hide,
+                                    onClick = { inspectingTx = tx }
+                                )
+                                if (idx < dayItems.lastIndex) {
+                                    HorizontalDivider(
+                                        color = semantic.hairlineDivider,
+                                        modifier = Modifier.padding(start = 70.dp, end = 18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -491,17 +543,21 @@ fun TransactionDetailSheet(
                     Button(
                         onClick = onEdit,
                         modifier = Modifier.weight(1f).height(48.dp).testTag("tx_detail_edit"),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = CircleShape
                     ) {
                         Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Edit")
                     }
                 }
-                OutlinedButton(
+                Button(
                     onClick = onDelete,
                     modifier = Modifier.weight(1f).height(48.dp).testTag("tx_detail_delete"),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = semantic.negative
+                    )
                 ) {
                     Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = semantic.negative, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))

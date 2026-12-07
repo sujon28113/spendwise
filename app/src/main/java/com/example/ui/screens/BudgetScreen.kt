@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -49,8 +50,11 @@ fun BudgetScreen(
     var editingT2 by remember { mutableStateOf(state.preferences.budgetAlertThreshold2.toString()) }
     var isTotalMode by remember { mutableStateOf(true) }
 
+    var editingBudgetStatus by remember { mutableStateOf<BudgetStatus?>(null) }
+
     fun openEditor(status: BudgetStatus?, totalMode: Boolean) {
         isTotalMode = totalMode
+        editingBudgetStatus = status
         isEditingExistingCategory = !totalMode && status != null
         editingCategoryId = if (totalMode) null else (status?.budget?.categoryId ?: expenseCategories.firstOrNull()?.id)
         editingInitialAmount = status?.budget?.allocatedAmount?.let {
@@ -74,6 +78,12 @@ fun BudgetScreen(
             initialT2 = editingT2,
             currencyCode = currency.code,
             onDismiss = { showBudgetDialog = false },
+            onDelete = if (isEditingExistingCategory && editingBudgetStatus != null) {
+                {
+                    onDeleteBudget(editingBudgetStatus!!.budget)
+                    showBudgetDialog = false
+                }
+            } else null,
             onSave = { catId, amount, carry, t1, t2 ->
                 onSaveBudget(if (isTotalMode) null else catId, amount, carry, t1, t2)
                 showBudgetDialog = false
@@ -83,8 +93,8 @@ fun BudgetScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             Row(
@@ -100,14 +110,19 @@ fun BudgetScreen(
                         color = semantic.mutedText
                     )
                 }
-                FilledTonalButton(
+                Button(
                     onClick = { openEditor(null, totalMode = false) },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     modifier = Modifier.testTag("add_category_budget_button")
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Category")
+                    Text("Category", style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -239,10 +254,11 @@ fun BudgetScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        CategoryIconBadge(iconKey = item.iconKey)
+                        CategoryIconBadge(iconKey = item.iconKey, sizeDp = 40)
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(item.categoryName, style = MaterialTheme.typography.titleSmall)
+                            Spacer(Modifier.height(2.dp))
                             Text(
                                 text = "${CurrencyFormatter.format(item.spent, currency, hide = hide)} / ${CurrencyFormatter.format(item.effectiveAllocated, currency, hide = hide)}",
                                 style = MaterialTheme.typography.bodySmall,
@@ -254,11 +270,8 @@ fun BudgetScreen(
                             style = MaterialTheme.typography.titleSmall,
                             color = color
                         )
-                        IconButton(onClick = { onDeleteBudget(item.budget) }) {
-                            Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete budget", tint = semantic.mutedText)
-                        }
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(12.dp))
                     AnimatedProgressBar(
                         progress = item.utilizationRatio,
                         color = color,
@@ -327,7 +340,10 @@ fun BudgetScreen(
                             }
                         }
                         if (idx < snapshot.budgetHistory.take(6).lastIndex) {
-                            HorizontalDivider(color = semantic.border)
+                            HorizontalDivider(
+                                color = semantic.hairlineDivider,
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
                         }
                     }
                 }
@@ -348,6 +364,7 @@ private fun BudgetEditorDialog(
     initialT2: String,
     currencyCode: String,
     onDismiss: () -> Unit,
+    onDelete: (() -> Unit)? = null,
     onSave: (Long?, Double, Boolean, Int, Int) -> Unit
 ) {
     var selectedCatId by remember { mutableStateOf(initialCategoryId) }
@@ -439,7 +456,14 @@ private fun BudgetEditorDialog(
             }) { Text("Save") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (onDelete != null) {
+                    TextButton(onClick = onDelete) {
+                        Text("Delete", color = LocalSpendWiseColors.current.negative)
+                    }
+                }
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+            }
         }
     )
 }

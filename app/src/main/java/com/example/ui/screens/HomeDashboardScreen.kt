@@ -1,10 +1,13 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -12,7 +15,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.*
@@ -20,6 +28,9 @@ import com.example.data.preferences.CurrencyOption
 import com.example.domain.*
 import com.example.ui.SpendWiseUiState
 import com.example.ui.components.*
+import com.example.ui.theme.FeaturedLavenderEnd
+import com.example.ui.theme.FeaturedMintStart
+import com.example.ui.theme.FeaturedNeutralMid
 import com.example.ui.theme.LocalSpendWiseColors
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -30,6 +41,7 @@ fun HomeDashboardScreen(
     state: SpendWiseUiState,
     onToggleHideBalances: (Boolean) -> Unit,
     onOpenQuickAdd: () -> Unit,
+    onOpenAiAssistant: () -> Unit,
     onOpenAllTransactions: () -> Unit,
     onOpenBudget: () -> Unit,
     onOpenAnalytics: () -> Unit,
@@ -53,87 +65,276 @@ fun HomeDashboardScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 156.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Header + Monthly/Weekly Switcher
+        // Minimal Top Header: Circular visibility toggle | Cycle pill | Monthly/Weekly pill toggle
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "SpendWise",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = if (showWeekly) "This Week Overview" else "Cycle ${snapshot.yearMonth}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = semantic.mutedText
-                    )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                Surface(
+                    onClick = { onToggleHideBalances(!hide) },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .testTag("toggle_hide_balances")
                 ) {
-                    IconButton(
-                        onClick = { onToggleHideBalances(!hide) },
-                        modifier = Modifier.testTag("toggle_hide_balances")
-                    ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (hide) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                             contentDescription = if (hide) "Show balances" else "Hide balances",
-                            tint = MaterialTheme.colorScheme.secondary
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, semantic.border)
-                    ) {
-                        Row(modifier = Modifier.padding(3.dp)) {
-                            PeriodPill(
-                                label = "Monthly",
-                                selected = !showWeekly,
-                                onClick = { showWeekly = false }
-                            )
-                            PeriodPill(
-                                label = "Weekly",
-                                selected = showWeekly,
-                                onClick = { showWeekly = true }
-                            )
-                        }
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Text(
+                        text = "Cycle ${snapshot.yearMonth}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = semantic.mutedText,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                    )
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Row(modifier = Modifier.padding(3.dp)) {
+                        PeriodPill(
+                            label = "Monthly",
+                            selected = !showWeekly,
+                            onClick = { showWeekly = false }
+                        )
+                        PeriodPill(
+                            label = "Weekly",
+                            selected = showWeekly,
+                            onClick = { showWeekly = true }
+                        )
                     }
                 }
             }
         }
 
-        // Primary Balance & Overview Hero Card
+        // Centered Hero Balance + Daily Allowance Pill + Dual Full-Pill Action Buttons
         item {
-            CleanCard(
-                modifier = Modifier.fillMaxWidth().animateContentSize(),
-                contentPadding = PaddingValues(18.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp, bottom = 4.dp)
+                    .animateContentSize(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
                     text = "Available Balance",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = semantic.mutedText
+                    style = MaterialTheme.typography.labelLarge,
+                    color = semantic.mutedText,
+                    textAlign = TextAlign.Center
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(6.dp))
                 AnimatedCurrencyText(
                     amount = snapshot.totalBalance,
                     currency = currency,
-                    style = MaterialTheme.typography.displaySmall,
+                    style = MaterialTheme.typography.displayLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
                     hide = hide
                 )
-                Spacer(Modifier.height(16.dp))
-                HorizontalDivider(color = semantic.border)
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val daily = snapshot.dailyAllowance
+                val allowanceText = if (daily != null) {
+                    "${CurrencyFormatter.format(daily, currency, hide = hide)}/day allowance"
+                } else {
+                    "Set monthly budget for daily allowance"
+                }
+                Surface(
+                    onClick = onOpenBudget,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Text(
+                        text = allowanceText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (daily != null) MaterialTheme.colorScheme.onSurface else semantic.mutedText,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    )
+                }
+
+                Spacer(Modifier.height(22.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Button(
+                        onClick = onOpenQuickAdd,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp)
+                            .testTag("home_add_transaction")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "Transaction",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 1
+                        )
+                    }
+
+                    Button(
+                        onClick = onOpenAiAssistant,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp)
+                            .testTag("home_ask_ai")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AutoAwesome,
+                            contentDescription = null,
+                            tint = semantic.positive,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "Ask AI",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        // Featured Pastel Mint-to-Lavender Gradient Monthly Budget Card
+        item {
+            val tb = snapshot.totalBudgetStatus
+            val heroInk = Color(0xFF0E0E0F)
+            val heroMuted = Color(0xFF4B5563)
+            val progressTarget = (tb?.utilizationRatio ?: 0f).coerceIn(0f, 1f)
+            val animatedProgress by animateFloatAsState(
+                targetValue = progressTarget,
+                animationSpec = tween(durationMillis = 480),
+                label = "featured_budget_progress"
+            )
+            val barColor = when (tb?.alertLevel) {
+                BudgetAlertLevel.EXCEEDED, BudgetAlertLevel.WARNING_2 -> Color(0xFFDC2626)
+                BudgetAlertLevel.WARNING_1 -> Color(0xFFD97706)
+                else -> heroInk
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(FeaturedMintStart, FeaturedNeutralMid, FeaturedLavenderEnd)
+                        )
+                    )
+                    .clickable(onClick = onOpenBudget)
+                    .padding(20.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Monthly Budget",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = heroInk
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = heroInk.copy(alpha = 0.08f)
+                        ) {
+                            Text(
+                                text = if (tb != null) "${(tb.utilizationRatio * 100).toInt()}% used" else "Set limit",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = heroInk,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    if (tb == null) {
+                        Text(
+                            text = "Tap to define a monthly spending limit and track your daily pace.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = heroMuted
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom
+                        ) {
+                            Text(
+                                text = "${CurrencyFormatter.format(tb.remaining, currency, hide = hide)} left",
+                                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                color = heroInk
+                            )
+                            Text(
+                                text = "of ${CurrencyFormatter.format(tb.effectiveAllocated, currency, hide = hide)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = heroMuted
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        LinearProgressIndicator(
+                            progress = { animatedProgress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(CircleShape),
+                            color = barColor,
+                            trackColor = heroInk.copy(alpha = 0.12f)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Unified Metrics Card: Monthly Income, Monthly Expenses, Goal Savings
+        item {
+            CleanCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(18.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     MetricCell(
                         label = if (showWeekly) "Weekly Income" else "Monthly Income",
                         value = CurrencyFormatter.format(displayIncome, currency, hide = hide),
@@ -146,165 +347,62 @@ fun HomeDashboardScreen(
                         valueColor = semantic.negative,
                         modifier = Modifier.weight(1f)
                     )
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MetricCell(
                         label = "Goal Savings",
                         value = CurrencyFormatter.format(snapshot.totalSavingsInGoals, currency, hide = hide),
                         valueColor = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
-                    MetricCell(
-                        label = "Remaining Budget",
-                        value = snapshot.totalBudgetStatus?.let {
-                            CurrencyFormatter.format(it.remaining, currency, hide = hide)
-                        } ?: "Not set",
-                        valueColor = if ((snapshot.totalBudgetStatus?.remaining ?: 0.0) < 0) semantic.negative else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
                 }
             }
         }
 
-        // Dedicated Daily Spending Allowance Card
-        item {
-            val daily = snapshot.dailyAllowance
-            val withinPace = daily != null && snapshot.averageDailySpend <= daily
-            CleanCard(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = onOpenBudget,
-                contentPadding = PaddingValues(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Daily Spending Allowance", style = MaterialTheme.typography.titleSmall)
-                        Spacer(Modifier.height(2.dp))
-                        if (daily != null) {
-                            Text(
-                                text = "${snapshot.remainingDaysInCycle} day(s) left in cycle · Avg spend ${CurrencyFormatter.format(snapshot.averageDailySpend, currency, hide = hide)}/day",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = semantic.mutedText
-                            )
-                        } else {
-                            Text(
-                                text = "Set a monthly budget to see how much you can safely spend each day.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = semantic.mutedText
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    if (daily != null) {
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = CurrencyFormatter.format(daily, currency, hide = hide),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = if (withinPace) semantic.positive else semantic.warning
-                            )
-                            Text("per day", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
-                        }
-                    } else {
-                        TextButton(onClick = onOpenBudget) {
-                            Text("Set Budget")
-                        }
-                    }
-                }
-            }
-        }
-
-        // Budget Utilization Card
-        item {
-            val tb = snapshot.totalBudgetStatus
-            CleanCard(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = onOpenBudget
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Monthly Budget Utilization", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = if (tb != null) "${(tb.utilizationRatio * 100).toInt()}% used" else "Set budget",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = when (tb?.alertLevel) {
-                            BudgetAlertLevel.EXCEEDED, BudgetAlertLevel.WARNING_2 -> semantic.negative
-                            BudgetAlertLevel.WARNING_1 -> semantic.warning
-                            else -> semantic.mutedText
-                        }
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                if (tb == null) {
-                    Text(
-                        text = "Define a monthly spending limit to track category budgets and alert thresholds.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = semantic.mutedText
-                    )
-                } else {
-                    val progressColor = when (tb.alertLevel) {
-                        BudgetAlertLevel.EXCEEDED, BudgetAlertLevel.WARNING_2 -> semantic.negative
-                        BudgetAlertLevel.WARNING_1 -> semantic.warning
-                        BudgetAlertLevel.NORMAL -> semantic.positive
-                    }
-                    AnimatedProgressBar(
-                        progress = tb.utilizationRatio,
-                        color = progressColor,
-                        heightDp = 8
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "${CurrencyFormatter.format(tb.spent, currency, hide = hide)} spent of ${CurrencyFormatter.format(tb.effectiveAllocated, currency, hide = hide)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = semantic.mutedText
-                        )
-                        Text(
-                            text = "${CurrencyFormatter.format(tb.remaining, currency, hide = hide)} left",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (tb.remaining < 0) semantic.negative else MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-        }
-
-        // Actionable Financial Insights
+        // Unified Financial Insights Card
         if (snapshot.insights.isNotEmpty()) {
             item {
-                SectionHeader(title = "Financial Insights")
-            }
-            item {
-                CompactRowGroup {
-                    snapshot.insights.forEachIndexed { idx, insight ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(14.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Icon(
-                                imageVector = if (insight.isPositive) Icons.Outlined.TrendingUp else Icons.Outlined.Info,
-                                contentDescription = null,
-                                tint = if (insight.isPositive) semantic.positive else semantic.warning,
-                                modifier = Modifier.size(20.dp).padding(top = 2.dp)
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(insight.title, style = MaterialTheme.typography.titleSmall)
-                                Spacer(Modifier.height(2.dp))
-                                Text(insight.detail, style = MaterialTheme.typography.bodySmall, color = semantic.mutedText)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionHeader(title = "Financial Insights")
+                    CompactRowGroup {
+                        snapshot.insights.forEachIndexed { idx, insight ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (insight.isPositive) semantic.positiveContainer else semantic.warningContainer
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (insight.isPositive) Icons.Outlined.TrendingUp else Icons.Outlined.Info,
+                                        contentDescription = null,
+                                        tint = if (insight.isPositive) semantic.positive else semantic.warning,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(insight.title, style = MaterialTheme.typography.titleSmall)
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(
+                                        insight.detail,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = semantic.mutedText
+                                    )
+                                }
                             }
-                        }
-                        if (idx < snapshot.insights.lastIndex) {
-                            HorizontalDivider(color = semantic.border)
+                            if (idx < snapshot.insights.lastIndex) {
+                                HorizontalDivider(
+                                    color = semantic.hairlineDivider,
+                                    modifier = Modifier.padding(horizontal = 18.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -325,7 +423,7 @@ fun HomeDashboardScreen(
                     )
                     Text("Analytics →", style = MaterialTheme.typography.labelMedium, color = semantic.mutedText)
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(14.dp))
                 if (displayTrend.all { it.income == 0.0 && it.expense == 0.0 }) {
                     Text(
                         text = "Record income and expenses to visualize cash flow.",
@@ -349,7 +447,7 @@ fun HomeDashboardScreen(
                     text = if (showWeekly) "Weekly Spending Breakdown" else "Monthly Spending Breakdown",
                     style = MaterialTheme.typography.titleMedium
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(14.dp))
                 if (displayBreakdown.isEmpty()) {
                     Text(
                         text = "No expenses recorded in this period yet.",
@@ -368,36 +466,44 @@ fun HomeDashboardScreen(
             }
         }
 
-        // Recent Transactions
+        // Recent Transactions inside a unified #18181B container
         item {
-            SectionHeader(
-                title = "Recent Transactions",
-                actionLabel = if (state.transactions.isNotEmpty()) "See all" else null,
-                onAction = onOpenAllTransactions
-            )
-        }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionHeader(
+                    title = "Recent Transactions",
+                    actionLabel = if (state.transactions.isNotEmpty()) "See all" else null,
+                    onAction = onOpenAllTransactions
+                )
 
-        if (recentTx.isEmpty()) {
-            item {
-                EmptyStatePanel(
-                    icon = Icons.Outlined.ReceiptLong,
-                    title = "No transactions yet",
-                    subtitle = "Tap + to log your first income, expense, or transfer.",
-                    actionLabel = "Add Transaction",
-                    onAction = onOpenQuickAdd
-                )
-            }
-        } else {
-            items(recentTx, key = { it.id }) { tx ->
-                TransactionRowCard(
-                    tx = tx,
-                    category = tx.categoryId?.let { catMap[it] },
-                    accountName = accMap[tx.accountId]?.name ?: "Account",
-                    toAccountName = tx.toAccountId?.let { accMap[it]?.name },
-                    currency = currency,
-                    hide = hide,
-                    onClick = { onInspectTransaction(tx) }
-                )
+                if (recentTx.isEmpty()) {
+                    EmptyStatePanel(
+                        icon = Icons.Outlined.ReceiptLong,
+                        title = "No transactions yet",
+                        subtitle = "Tap + Transaction above to log your first income, expense, or transfer.",
+                        actionLabel = "Add Transaction",
+                        onAction = onOpenQuickAdd
+                    )
+                } else {
+                    CompactRowGroup {
+                        recentTx.forEachIndexed { idx, tx ->
+                            TransactionRowItem(
+                                tx = tx,
+                                category = tx.categoryId?.let { catMap[it] },
+                                accountName = accMap[tx.accountId]?.name ?: "Account",
+                                toAccountName = tx.toAccountId?.let { accMap[it]?.name },
+                                currency = currency,
+                                hide = hide,
+                                onClick = { onInspectTransaction(tx) }
+                            )
+                            if (idx < recentTx.lastIndex) {
+                                HorizontalDivider(
+                                    color = semantic.hairlineDivider,
+                                    modifier = Modifier.padding(start = 70.dp, end = 18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -407,14 +513,14 @@ fun HomeDashboardScreen(
 private fun PeriodPill(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
-        color = if (selected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent
+        shape = CircleShape,
+        color = if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else LocalSpendWiseColors.current.mutedText,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+            color = if (selected) MaterialTheme.colorScheme.onSurface else LocalSpendWiseColors.current.mutedText,
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
         )
     }
 }
@@ -423,7 +529,7 @@ private fun PeriodPill(label: String, selected: Boolean, onClick: () -> Unit) {
 private fun MetricCell(
     label: String,
     value: String,
-    valueColor: androidx.compose.ui.graphics.Color,
+    valueColor: Color,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
@@ -434,13 +540,83 @@ private fun MetricCell(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium,
             color = valueColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun TransactionRowItem(
+    tx: TransactionEntity,
+    category: CategoryEntity?,
+    accountName: String,
+    toAccountName: String? = null,
+    currency: CurrencyOption,
+    hide: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val semantic = LocalSpendWiseColors.current
+    val dateFmt = remember { SimpleDateFormat("dd MMM, hh:mm a", Locale.ENGLISH) }
+    val amountColor = when (tx.type) {
+        TransactionType.INCOME, TransactionType.GOAL_WITHDRAWAL -> semantic.positive
+        TransactionType.EXPENSE, TransactionType.GOAL_CONTRIBUTION -> MaterialTheme.colorScheme.onSurface
+        TransactionType.TRANSFER -> MaterialTheme.colorScheme.onSurface
+    }
+    val signedAmount = when (tx.type) {
+        TransactionType.INCOME, TransactionType.GOAL_WITHDRAWAL -> "+${CurrencyFormatter.format(tx.amount, currency, hide = hide)}"
+        TransactionType.EXPENSE -> "-${CurrencyFormatter.format(tx.amount, currency, hide = hide)}"
+        TransactionType.TRANSFER, TransactionType.GOAL_CONTRIBUTION -> CurrencyFormatter.format(tx.amount, currency, hide = hide)
+    }
+    val subtitleAcc = if (tx.type == TransactionType.TRANSFER && toAccountName != null) {
+        "$accountName → $toAccountName"
+    } else accountName
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CategoryIconBadge(
+            iconKey = when (tx.type) {
+                TransactionType.TRANSFER -> "transfer"
+                TransactionType.GOAL_CONTRIBUTION, TransactionType.GOAL_WITHDRAWAL -> "target"
+                else -> category?.iconKey ?: "category"
+            },
+            colorIndex = category?.colorIndex ?: 0,
+            sizeDp = 40
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = tx.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "$subtitleAcc · ${dateFmt.format(Date(tx.timestamp))}",
+                style = MaterialTheme.typography.bodySmall,
+                color = semantic.mutedText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = signedAmount,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = amountColor
         )
     }
 }
@@ -455,62 +631,18 @@ fun TransactionRowCard(
     hide: Boolean,
     onClick: () -> Unit
 ) {
-    val semantic = LocalSpendWiseColors.current
-    val dateFmt = remember { SimpleDateFormat("dd MMM, hh:mm a", Locale.ENGLISH) }
-    val amountColor = when (tx.type) {
-        TransactionType.INCOME, TransactionType.GOAL_WITHDRAWAL -> semantic.positive
-        TransactionType.EXPENSE, TransactionType.GOAL_CONTRIBUTION -> semantic.negative
-        TransactionType.TRANSFER -> MaterialTheme.colorScheme.onSurface
-    }
-    val signedAmount = when (tx.type) {
-        TransactionType.INCOME, TransactionType.GOAL_WITHDRAWAL -> "+${CurrencyFormatter.format(tx.amount, currency, hide = hide)}"
-        TransactionType.EXPENSE -> "-${CurrencyFormatter.format(tx.amount, currency, hide = hide)}"
-        TransactionType.TRANSFER, TransactionType.GOAL_CONTRIBUTION -> CurrencyFormatter.format(tx.amount, currency, hide = hide)
-    }
-    val subtitleAcc = if (tx.type == TransactionType.TRANSFER && toAccountName != null) {
-        "$accountName → $toAccountName"
-    } else accountName
-
     CleanCard(
         onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+        contentPadding = PaddingValues(0.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            CategoryIconBadge(
-                iconKey = when (tx.type) {
-                    TransactionType.TRANSFER -> "transfer"
-                    TransactionType.GOAL_CONTRIBUTION, TransactionType.GOAL_WITHDRAWAL -> "target"
-                    else -> category?.iconKey ?: "category"
-                },
-                colorIndex = category?.colorIndex ?: 0
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = tx.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = "$subtitleAcc · ${dateFmt.format(Date(tx.timestamp))}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = semantic.mutedText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = signedAmount,
-                style = MaterialTheme.typography.titleSmall,
-                color = amountColor
-            )
-        }
+        TransactionRowItem(
+            tx = tx,
+            category = category,
+            accountName = accountName,
+            toAccountName = toAccountName,
+            currency = currency,
+            hide = hide,
+            onClick = onClick
+        )
     }
 }

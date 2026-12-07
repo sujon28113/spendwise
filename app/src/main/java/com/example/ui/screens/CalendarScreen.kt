@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import android.content.Context
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -236,7 +235,6 @@ fun CalendarScreen(
                                             isToday -> MaterialTheme.colorScheme.surfaceVariant
                                             else -> androidx.compose.ui.graphics.Color.Transparent
                                         },
-                                        border = if (isToday && !isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
                                         modifier = Modifier.weight(1f).height(46.dp)
                                     ) {
                                         Column(

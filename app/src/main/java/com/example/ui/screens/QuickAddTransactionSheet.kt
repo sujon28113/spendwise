@@ -1,9 +1,9 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -265,9 +265,13 @@ fun QuickAddTransactionSheet(
                                             modifier = Modifier.size(16.dp)
                                         )
                                     },
-                                    border = if (selectedAccountId == acc.id) {
-                                        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-                                    } else null
+                                    shape = CircleShape,
+                                    border = null,
+                                    colors = AssistChipDefaults.assistChipColors(
+                                        containerColor = if (selectedAccountId == acc.id) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                        labelColor = if (selectedAccountId == acc.id) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                        leadingIconContentColor = if (selectedAccountId == acc.id) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                    )
                                 )
                             }
                     }
@@ -352,9 +356,13 @@ fun QuickAddTransactionSheet(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                         },
-                                        border = if (selectedCategoryId == cat.id) {
-                                            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-                                        } else null
+                                        shape = CircleShape,
+                                        border = null,
+                                        colors = AssistChipDefaults.assistChipColors(
+                                            containerColor = if (selectedCategoryId == cat.id) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                            labelColor = if (selectedCategoryId == cat.id) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                            leadingIconContentColor = if (selectedCategoryId == cat.id) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                        )
                                     )
                                 }
                         }
@@ -390,11 +398,14 @@ fun QuickAddTransactionSheet(
 
             // Date Row + Optional Notes/Tags
             val dateFmt = remember { SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.ENGLISH) }
-            OutlinedButton(
+            Button(
                 onClick = { showDatePicker = true },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, semantic.border)
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                )
             ) {
                 Icon(Icons.Outlined.CalendarToday, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))

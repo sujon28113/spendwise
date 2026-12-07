@@ -13,16 +13,21 @@ val LightOnSurface = Color(0xFF121A28)
 val LightOnSurfaceVariant = Color(0xFF5C687C)
 val LightBorder = Color(0xFFE2E7F0)
 
-// Dark Palette — Near-Black Background & Dark Navy Elevated Surfaces
-val DarkBackground = Color(0xFF090C12)
-val DarkSurface = Color(0xFF111824)
-val DarkSurfaceVariant = Color(0xFF182232)
-val DarkPrimary = Color(0xFFEDF2F8)
-val DarkOnPrimary = Color(0xFF0B111A)
-val DarkSecondary = Color(0xFF99A7BC)
-val DarkOnSurface = Color(0xFFF2F5FA)
-val DarkOnSurfaceVariant = Color(0xFF97A4B8)
-val DarkBorder = Color(0xFF212E42)
+// Dark Palette — Neutral Obsidian & Charcoal Surfaces
+val DarkBackground = Color(0xFF0E0E0F)
+val DarkSurface = Color(0xFF18181B)
+val DarkSurfaceVariant = Color(0xFF222225)
+val DarkPrimary = Color(0xFFFFFFFF)
+val DarkOnPrimary = Color(0xFF0E0E0F)
+val DarkSecondary = Color(0xFF9CA3AF)
+val DarkOnSurface = Color(0xFFFFFFFF)
+val DarkOnSurfaceVariant = Color(0xFF9CA3AF)
+val DarkBorder = Color(0xFF27272A)
+
+// Featured Pastel Gradient (Home Monthly Budget Card)
+val FeaturedMintStart = Color(0xFFE4F5EC)
+val FeaturedNeutralMid = Color(0xFFF3F4F6)
+val FeaturedLavenderEnd = Color(0xFFECE7FA)
 
 // Semantic Finance Colors (Restrained)
 val PositiveLight = Color(0xFF1B8A57)
@@ -32,21 +37,22 @@ val NegativeContainerLight = Color(0xFFFCEEEE)
 val WarningLight = Color(0xFFCC8222)
 val WarningContainerLight = Color(0xFFFDF4E4)
 
-val PositiveDark = Color(0xFF2EC27E)
-val PositiveContainerDark = Color(0xFF112A20)
-val NegativeDark = Color(0xFFE26D6D)
-val NegativeContainerDark = Color(0xFF2D171B)
-val WarningDark = Color(0xFFE5A449)
-val WarningContainerDark = Color(0xFF2C2214)
+val PositiveDark = Color(0xFF22C55E)
+val PositiveDeepDark = Color(0xFF14532D)
+val PositiveContainerDark = Color(0xFF14261B)
+val NegativeDark = Color(0xFFEF4444)
+val NegativeContainerDark = Color(0xFF2B1517)
+val WarningDark = Color(0xFFF59E0B)
+val WarningContainerDark = Color(0xFF292012)
 
 // Muted Editorial Chart Palette (8 restrained tones)
 val ChartPalette = listOf(
-    Color(0xFF4B89DC),
-    Color(0xFF2EC27E),
-    Color(0xFFE5A449),
-    Color(0xFF8B7FD6),
-    Color(0xFF39A9A1),
-    Color(0xFFD9738C),
-    Color(0xFF6B84A6),
-    Color(0xFF9FB0C7)
+    Color(0xFF22C55E),
+    Color(0xFF60A5FA),
+    Color(0xFFF59E0B),
+    Color(0xFFA78BFA),
+    Color(0xFF2DD4BF),
+    Color(0xFFF472B6),
+    Color(0xFF9CA3AF),
+    Color(0xFF34D399)
 )

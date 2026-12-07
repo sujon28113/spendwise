@@ -2,7 +2,6 @@ package com.example.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -15,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -37,26 +37,25 @@ import com.example.ui.theme.LocalSpendWiseColors
 fun CleanCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    contentPadding: PaddingValues = PaddingValues(16.dp),
+    shape: Shape = MaterialTheme.shapes.large,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    contentPadding: PaddingValues = PaddingValues(18.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val border = LocalSpendWiseColors.current.border
     if (onClick != null) {
         Surface(
             onClick = onClick,
             modifier = modifier,
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, border)
+            shape = shape,
+            color = containerColor
         ) {
             Column(modifier = Modifier.padding(contentPadding), content = content)
         }
     } else {
         Surface(
             modifier = modifier,
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, border)
+            shape = shape,
+            color = containerColor
         ) {
             Column(modifier = Modifier.padding(contentPadding), content = content)
         }
@@ -66,16 +65,55 @@ fun CleanCard(
 @Composable
 fun CompactRowGroup(
     modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.large,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val border = LocalSpendWiseColors.current.border
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, border)
+        shape = shape,
+        color = containerColor
     ) {
         Column(modifier = Modifier.fillMaxWidth(), content = content)
+    }
+}
+
+@Composable
+fun ObsidianFilterPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null
+) {
+    val container = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+    val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = container,
+        modifier = modifier.heightIn(min = 38.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = content,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = content,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -202,12 +240,17 @@ fun EmptyStatePanel(
                 color = LocalSpendWiseColors.current.mutedText
             )
             if (actionLabel != null && onAction != null) {
-                Spacer(Modifier.height(14.dp))
-                OutlinedButton(
+                Spacer(Modifier.height(16.dp))
+                Button(
                     onClick = onAction,
-                    shape = RoundedCornerShape(10.dp)
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp)
                 ) {
-                    Text(actionLabel)
+                    Text(actionLabel, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -423,13 +466,13 @@ private fun parseInlineMarkdown(
 fun CategoryIconBadge(
     iconKey: String,
     colorIndex: Int = 0,
-    sizeDp: Int = 38
+    sizeDp: Int = 40
 ) {
     val accent = ChartPalette[colorIndex.mod(ChartPalette.size)]
     Box(
         modifier = Modifier
             .size(sizeDp.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(CircleShape)
             .background(accent.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center
     ) {
@@ -437,7 +480,7 @@ fun CategoryIconBadge(
             imageVector = categoryIconForKey(iconKey),
             contentDescription = null,
             tint = accent,
-            modifier = Modifier.size((sizeDp * 0.52f).dp)
+            modifier = Modifier.size((sizeDp * 0.50f).dp)
         )
     }
 }

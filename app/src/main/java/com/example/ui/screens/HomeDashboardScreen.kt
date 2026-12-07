@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -63,10 +62,11 @@ fun HomeDashboardScreen(
     val catMap = remember(state.categories) { state.categories.associateBy { it.id } }
     val accMap = remember(state.accounts) { state.accounts.associateBy { it.id } }
     val recentTx = remember(state.transactions) { state.transactions.take(6) }
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 128.dp + navBottomInset),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         // Minimal Top Header: Circular visibility toggle | 36dp Cycle pill | 36dp Monthly/Weekly pill toggle
@@ -148,8 +148,7 @@ fun HomeDashboardScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp, bottom = 4.dp)
-                    .animateContentSize(),
+                    .padding(top = 6.dp, bottom = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -164,23 +163,27 @@ fun HomeDashboardScreen(
                     currency = currency,
                     style = MaterialTheme.typography.displayLarge,
                     color = MaterialTheme.colorScheme.onBackground,
-                    hide = hide
+                    hide = hide,
+                    autoShrinkToFit = true
                 )
                 Spacer(Modifier.height(10.dp))
 
                 val daily = snapshot.dailyAllowance
-                val allowanceText = if (daily != null) {
-                    "${CurrencyFormatter.format(daily, currency, hide = hide)}/day allowance"
-                } else {
-                    "Set monthly budget for daily allowance"
+                val allowanceText = remember(daily, currency, hide) {
+                    if (daily != null) {
+                        "${CurrencyFormatter.format(daily, currency, hide = hide)} / day allowance"
+                    } else {
+                        "Set monthly budget for daily allowance"
+                    }
                 }
                 Surface(
                     onClick = onOpenBudget,
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surface
                 ) {
-                    Text(
-                        text = allowanceText,
+                    StyledCurrencyText(
+                        formatted = allowanceText,
+                        currencySymbol = currency.symbol,
                         style = MaterialTheme.typography.labelMedium,
                         color = if (daily != null) MaterialTheme.colorScheme.onSurface else semantic.mutedText,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
@@ -604,14 +607,19 @@ fun TransactionRowItem(
         TransactionType.EXPENSE, TransactionType.GOAL_CONTRIBUTION -> semantic.negative
         TransactionType.TRANSFER -> MaterialTheme.colorScheme.onSurface
     }
-    val signedAmount = when (tx.type) {
-        TransactionType.INCOME, TransactionType.GOAL_WITHDRAWAL -> "+${CurrencyFormatter.format(tx.amount, currency, hide = hide)}"
-        TransactionType.EXPENSE -> "-${CurrencyFormatter.format(tx.amount, currency, hide = hide)}"
-        TransactionType.TRANSFER, TransactionType.GOAL_CONTRIBUTION -> CurrencyFormatter.format(tx.amount, currency, hide = hide)
+    val signedAmount = remember(tx.id, tx.amount, tx.type, currency, hide) {
+        when (tx.type) {
+            TransactionType.INCOME, TransactionType.GOAL_WITHDRAWAL -> "+${CurrencyFormatter.format(tx.amount, currency, hide = hide)}"
+            TransactionType.EXPENSE -> "-${CurrencyFormatter.format(tx.amount, currency, hide = hide)}"
+            TransactionType.TRANSFER, TransactionType.GOAL_CONTRIBUTION -> CurrencyFormatter.format(tx.amount, currency, hide = hide)
+        }
     }
-    val subtitleAcc = if (tx.type == TransactionType.TRANSFER && toAccountName != null) {
-        "$accountName → $toAccountName"
-    } else accountName
+    val formattedDate = remember(tx.id, tx.timestamp) { dateFmt.format(Date(tx.timestamp)) }
+    val subtitleAcc = remember(tx.type, accountName, toAccountName) {
+        if (tx.type == TransactionType.TRANSFER && toAccountName != null) {
+            "$accountName → $toAccountName"
+        } else accountName
+    }
 
     Row(
         modifier = modifier
@@ -640,7 +648,7 @@ fun TransactionRowItem(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = "$subtitleAcc · ${dateFmt.format(Date(tx.timestamp))}",
+                text = "$subtitleAcc · $formattedDate",
                 style = MaterialTheme.typography.bodySmall,
                 color = semantic.mutedText,
                 maxLines = 1,

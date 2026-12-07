@@ -38,23 +38,8 @@ val PlusJakartaSansFontFamily = FontFamily(
 val NotoSansBengaliFontFamily = FontFamily(
     Font(
         resId = R.font.noto_sans_bengali_regular,
-        weight = FontWeight.Normal,
-        variationSettings = FontVariation.Settings(FontVariation.weight(400))
-    ),
-    Font(
-        resId = R.font.noto_sans_bengali_regular,
         weight = FontWeight.Medium,
         variationSettings = FontVariation.Settings(FontVariation.weight(500))
-    ),
-    Font(
-        resId = R.font.noto_sans_bengali_regular,
-        weight = FontWeight.SemiBold,
-        variationSettings = FontVariation.Settings(FontVariation.weight(600))
-    ),
-    Font(
-        resId = R.font.noto_sans_bengali_regular,
-        weight = FontWeight.Bold,
-        variationSettings = FontVariation.Settings(FontVariation.weight(700))
     )
 )
 
@@ -90,7 +75,7 @@ val SpendWiseTypography = Typography(
         fontWeight = FontWeight.SemiBold,
         fontSize = 21.sp,
         lineHeight = 27.sp,
-        letterSpacing = (-0.63).sp,
+        letterSpacing = 0.sp,
         fontFeatureSettings = "tnum"
     ),
     titleLarge = TextStyle(
@@ -98,7 +83,7 @@ val SpendWiseTypography = Typography(
         fontWeight = FontWeight.SemiBold,
         fontSize = 18.sp,
         lineHeight = 24.sp,
-        letterSpacing = (-0.36).sp,
+        letterSpacing = 0.sp,
         fontFeatureSettings = "tnum"
     ),
     titleMedium = TextStyle(
@@ -122,31 +107,28 @@ val SpendWiseTypography = Typography(
         fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         lineHeight = 22.sp,
-        letterSpacing = 0.sp,
-        fontFeatureSettings = "tnum"
+        letterSpacing = 0.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = PlusJakartaSansFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
-        letterSpacing = 0.1.sp,
-        fontFeatureSettings = "tnum"
+        letterSpacing = 0.sp
     ),
     bodySmall = TextStyle(
         fontFamily = PlusJakartaSansFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.1.sp,
-        fontFeatureSettings = "tnum"
+        lineHeight = 17.sp,
+        letterSpacing = 0.sp
     ),
     labelLarge = TextStyle(
         fontFamily = PlusJakartaSansFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 13.sp,
         lineHeight = 18.sp,
-        letterSpacing = 0.1.sp,
+        letterSpacing = 0.sp,
         fontFeatureSettings = "tnum"
     ),
     labelMedium = TextStyle(
@@ -154,7 +136,7 @@ val SpendWiseTypography = Typography(
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.2.sp,
+        letterSpacing = 0.sp,
         fontFeatureSettings = "tnum"
     ),
     labelSmall = TextStyle(
@@ -162,7 +144,7 @@ val SpendWiseTypography = Typography(
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 14.sp,
-        letterSpacing = 0.2.sp,
+        letterSpacing = 0.sp,
         fontFeatureSettings = "tnum"
     )
 )

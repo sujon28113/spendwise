@@ -232,17 +232,10 @@ fun SpendWiseApp(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
-                    contentWindowInsets = if (isPrimaryTab) WindowInsets.safeDrawing else WindowInsets(0, 0, 0, 0),
-                    bottomBar = {
-                        if (!useRail && isPrimaryTab) {
-                            ObsidianBottomBar(
-                                tabs = BottomTab.entries,
-                                isSelected = { tab ->
-                                    currentDestination?.hierarchy?.any { it.route == tab.route } == true
-                                },
-                                onSelect = { tab -> navigateToTab(tab.route) }
-                            )
-                        }
+                    contentWindowInsets = if (isPrimaryTab) {
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    } else {
+                        WindowInsets(0, 0, 0, 0)
                     }
                 ) { innerPadding ->
                     Box(
@@ -257,20 +250,10 @@ fun SpendWiseApp(
                                 .widthIn(max = 840.dp)
                                 .align(Alignment.TopCenter)
                                 .fillMaxSize(),
-                            enterTransition = {
-                                fadeIn(animationSpec = tween(180)) +
-                                    slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(220)) { it / 16 }
-                            },
-                            exitTransition = {
-                                fadeOut(animationSpec = tween(150))
-                            },
-                            popEnterTransition = {
-                                fadeIn(animationSpec = tween(180))
-                            },
-                            popExitTransition = {
-                                fadeOut(animationSpec = tween(150)) +
-                                    slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(200)) { it / 16 }
-                            }
+                            enterTransition = { fadeIn(animationSpec = tween(140)) },
+                            exitTransition = { fadeOut(animationSpec = tween(120)) },
+                            popEnterTransition = { fadeIn(animationSpec = tween(140)) },
+                            popExitTransition = { fadeOut(animationSpec = tween(120)) }
                         ) {
                             composable(BottomTab.HOME.route) {
                                 HomeDashboardScreen(
@@ -487,6 +470,17 @@ fun SpendWiseApp(
                                 )
                             }
                         }
+
+                        if (!useRail && isPrimaryTab) {
+                            ObsidianBottomBar(
+                                tabs = BottomTab.entries,
+                                isSelected = { tab ->
+                                    currentDestination?.hierarchy?.any { it.route == tab.route } == true
+                                },
+                                onSelect = { tab -> navigateToTab(tab.route) },
+                                modifier = Modifier.align(Alignment.BottomCenter)
+                            )
+                        }
                     }
                 }
             }
@@ -498,23 +492,29 @@ fun SpendWiseApp(
 private fun ObsidianBottomBar(
     tabs: List<BottomTab>,
     isSelected: (BottomTab) -> Boolean,
-    onSelect: (BottomTab) -> Unit
+    onSelect: (BottomTab) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val bg = MaterialTheme.colorScheme.background
     val pillBg = MaterialTheme.colorScheme.surfaceVariant
     val activeColor = MaterialTheme.colorScheme.onSurface
     val mutedColor = LocalSpendWiseColors.current.mutedText
+    val fadeBrush = remember(bg) {
+        Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.0f to Color.Transparent,
+                0.45f to bg,
+                1.0f to bg
+            )
+        )
+    }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(14.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, bg)
-                    )
-                )
+                .height(22.dp)
+                .background(fadeBrush)
         )
         Box(
             modifier = Modifier

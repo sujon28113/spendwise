@@ -175,9 +175,11 @@ fun MoreHubScreen(
         )
     )
 
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 32.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 128.dp + navBottomInset),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item {

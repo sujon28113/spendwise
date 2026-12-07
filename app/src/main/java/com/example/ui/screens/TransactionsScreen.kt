@@ -191,9 +191,11 @@ fun TransactionsScreen(
     val hasFilters = searchQuery.isNotEmpty() || typeFilter != null || accountFilterId != null ||
         categoryFilterId != null || datePeriodFilter != null
 
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 112.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 128.dp + navBottomInset),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -282,7 +284,10 @@ fun TransactionsScreen(
         // Filters Row 1: Type + Period (including Custom)
         item {
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(end = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ObsidianFilterPill(
@@ -321,7 +326,10 @@ fun TransactionsScreen(
         // Filters Row 2: Sort + Accounts (Cash, bKash, Nagad, etc.) + Categories
         item {
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(end = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

@@ -169,6 +169,7 @@ fun buildStyledCurrencyText(
             fontSize = baseStyle.fontSize * 0.78f,
             fontWeight = FontWeight.Medium,
             color = baseColor.copy(alpha = 0.80f),
+            letterSpacing = 0.sp,
             fontFamily = if (currencySymbol == "৳") NotoSansBengaliFontFamily else baseStyle.fontFamily
         )
     ) {
@@ -176,6 +177,8 @@ fun buildStyledCurrencyText(
     }
     val afterIdx = symIdx + currencySymbol.length
     if (afterIdx < formatted.length) {
+        // Subtle hairline gap between symbol and digits (mr-1 equivalent) without altering CurrencyFormatter
+        append("\u2009")
         append(formatted.substring(afterIdx))
     }
 }
@@ -189,8 +192,11 @@ fun StyledCurrencyText(
     color: Color = MaterialTheme.colorScheme.onSurface,
     maxLines: Int = 1
 ) {
+    val styled = remember(formatted, currencySymbol, style.fontSize, style.fontFamily, color) {
+        buildStyledCurrencyText(formatted, currencySymbol, style, color)
+    }
     Text(
-        text = buildStyledCurrencyText(formatted, currencySymbol, style, color),
+        text = styled,
         style = style,
         color = color,
         maxLines = maxLines,
@@ -207,22 +213,63 @@ fun AnimatedCurrencyText(
     style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.headlineMedium,
     color: Color = MaterialTheme.colorScheme.onSurface,
     showSign: Boolean = false,
-    hide: Boolean = false
+    hide: Boolean = false,
+    autoShrinkToFit: Boolean = false
 ) {
     val animated by animateFloatAsState(
         targetValue = amount.toFloat(),
-        animationSpec = tween(durationMillis = 420),
+        animationSpec = tween(durationMillis = 280),
         label = "currency_counter"
     )
     val formatted = CurrencyFormatter.format(animated.toDouble(), currency, showSign = showSign, hide = hide)
-    Text(
-        text = buildStyledCurrencyText(formatted, currency.symbol, style, color),
-        style = style,
-        color = color,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier
-    )
+
+    if (autoShrinkToFit) {
+        BoxWithConstraints(
+            modifier = modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            val dynamicFontSize = remember(maxWidth, formatted.length, style.fontSize) {
+                val baseSp = (maxWidth.value * 0.105f).coerceIn(30f, style.fontSize.value)
+                val lengthFactor = when {
+                    formatted.length > 14 -> 0.72f
+                    formatted.length > 11 -> 0.84f
+                    formatted.length > 9 -> 0.92f
+                    else -> 1.0f
+                }
+                (baseSp * lengthFactor).coerceAtLeast(24f).sp
+            }
+            val effectiveStyle = remember(style, dynamicFontSize) {
+                style.copy(
+                    fontSize = dynamicFontSize,
+                    lineHeight = (dynamicFontSize.value * 1.15f).sp,
+                    letterSpacing = (-0.03f * dynamicFontSize.value).sp
+                )
+            }
+            val styled = remember(formatted, currency.symbol, effectiveStyle.fontSize, color) {
+                buildStyledCurrencyText(formatted, currency.symbol, effectiveStyle, color)
+            }
+            Text(
+                text = styled,
+                style = effectiveStyle,
+                color = color,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Visible
+            )
+        }
+    } else {
+        val styled = remember(formatted, currency.symbol, style.fontSize, style.fontFamily, color) {
+            buildStyledCurrencyText(formatted, currency.symbol, style, color)
+        }
+        Text(
+            text = styled,
+            style = style,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = modifier
+        )
+    }
 }
 
 @Composable

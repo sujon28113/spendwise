@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -197,7 +199,7 @@ fun TransactionsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = SpendWiseDimens.ScreenMargin, end = SpendWiseDimens.ScreenMargin, top = SpendWiseDimens.Space16, bottom = 128.dp + navBottomInset),
+        contentPadding = PaddingValues(start = SpendWiseDimens.ScreenMargin, end = SpendWiseDimens.ScreenMargin, top = SpendWiseDimens.Space16, bottom = SpendWiseDimens.BottomContentPadding + navBottomInset),
         verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)
     ) {
         item {
@@ -244,7 +246,7 @@ fun TransactionsScreen(
                 onValueChange = { searchQuery = it },
                 placeholder = {
                     Text(
-                        "Search title, category, account, tags...",
+                        "Search transactions",
                         color = semantic.mutedText,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -279,86 +281,86 @@ fun TransactionsScreen(
 
         // Filters Row 1: Type + Period (including Custom)
         item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(end = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ObsidianFilterPill(
-                    label = "All Types",
-                    selected = typeFilter == null,
-                    onClick = { typeFilter = null }
-                )
-                listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER).forEach { t ->
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     ObsidianFilterPill(
-                        label = t.label,
-                        selected = typeFilter == t,
-                        onClick = { typeFilter = if (typeFilter == t) null else t }
+                        label = "All Types",
+                        selected = typeFilter == null,
+                        onClick = { typeFilter = null }
+                    )
+                    listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER).forEach { t ->
+                        ObsidianFilterPill(
+                            label = t.label,
+                            selected = typeFilter == t,
+                            onClick = { typeFilter = if (typeFilter == t) null else t }
+                        )
+                    }
+                    listOf(
+                        AnalyticsPeriod.THIS_WEEK,
+                        AnalyticsPeriod.THIS_MONTH,
+                        AnalyticsPeriod.LAST_MONTH,
+                        AnalyticsPeriod.THIS_YEAR
+                    ).forEach { p ->
+                        ObsidianFilterPill(
+                            label = p.label,
+                            selected = datePeriodFilter == p,
+                            onClick = { datePeriodFilter = if (datePeriodFilter == p) null else p }
+                        )
+                    }
+                    ObsidianFilterPill(
+                        label = "Custom",
+                        selected = datePeriodFilter == AnalyticsPeriod.CUSTOM,
+                        leadingIcon = Icons.Outlined.DateRange,
+                        onClick = { showCustomDateDialog = true }
                     )
                 }
-                listOf(
-                    AnalyticsPeriod.THIS_WEEK,
-                    AnalyticsPeriod.THIS_MONTH,
-                    AnalyticsPeriod.LAST_MONTH,
-                    AnalyticsPeriod.THIS_YEAR
-                ).forEach { p ->
-                    ObsidianFilterPill(
-                        label = p.label,
-                        selected = datePeriodFilter == p,
-                        onClick = { datePeriodFilter = if (datePeriodFilter == p) null else p }
-                    )
-                }
-                ObsidianFilterPill(
-                    label = "Custom",
-                    selected = datePeriodFilter == AnalyticsPeriod.CUSTOM,
-                    leadingIcon = Icons.Outlined.DateRange,
-                    onClick = { showCustomDateDialog = true }
-                )
+                FilterRowFade(Modifier.align(Alignment.CenterEnd))
             }
         }
 
         // Filters Row 2: Sort + Accounts (Cash, bKash, Nagad, etc.) + Categories
         item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(end = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ObsidianFilterPill(
-                    label = "Sort: ${sortOption.label}",
-                    selected = false,
-                    leadingIcon = Icons.Outlined.Sort,
-                    onClick = {
-                        val nextIdx = (sortOption.ordinal + 1) % TransactionSort.entries.size
-                        sortOption = TransactionSort.entries[nextIdx]
-                    }
-                )
-                state.accounts.forEach { acc ->
-                    val dotColor = when (acc.name.trim().lowercase()) {
-                        "cash" -> WalletCashColor
-                        "bkash" -> WalletBkashColor
-                        "nagad" -> WalletNagadColor
-                        else -> null
-                    }
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     ObsidianFilterPill(
-                        label = acc.name,
-                        selected = accountFilterId == acc.id,
-                        dotColor = dotColor,
-                        onClick = { accountFilterId = if (accountFilterId == acc.id) null else acc.id }
+                        label = "Sort: ${sortOption.label}",
+                        selected = false,
+                        leadingIcon = Icons.Outlined.Sort,
+                        onClick = {
+                            val nextIdx = (sortOption.ordinal + 1) % TransactionSort.entries.size
+                            sortOption = TransactionSort.entries[nextIdx]
+                        }
                     )
+                    state.accounts.forEach { acc ->
+                        val dotColor = when (acc.name.trim().lowercase()) {
+                            "cash" -> WalletCashColor
+                            "bkash" -> WalletBkashColor
+                            "nagad" -> WalletNagadColor
+                            else -> null
+                        }
+                        ObsidianFilterPill(
+                            label = acc.name,
+                            selected = accountFilterId == acc.id,
+                            dotColor = dotColor,
+                            onClick = { accountFilterId = if (accountFilterId == acc.id) null else acc.id }
+                        )
+                    }
+                    state.categories.forEach { cat ->
+                        ObsidianFilterPill(
+                            label = cat.name,
+                            selected = categoryFilterId == cat.id,
+                            onClick = { categoryFilterId = if (categoryFilterId == cat.id) null else cat.id }
+                        )
+                    }
                 }
-                state.categories.forEach { cat ->
-                    ObsidianFilterPill(
-                        label = cat.name,
-                        selected = categoryFilterId == cat.id,
-                        onClick = { categoryFilterId = if (categoryFilterId == cat.id) null else cat.id }
-                    )
-                }
+                FilterRowFade(Modifier.align(Alignment.CenterEnd))
             }
         }
 
@@ -427,14 +429,17 @@ fun TransactionsScreen(
         } else {
             grouped.forEach { (dayLabel, dayItems) ->
                 item(key = "day_group_$dayLabel") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.padding(bottom = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         Text(
                             text = dayLabel,
                             style = MaterialTheme.typography.labelMedium,
                             color = semantic.mutedText,
                             modifier = Modifier.padding(top = 6.dp, start = 4.dp)
                         )
-                        CompactRowGroup {
+                        CompactRowGroup(modifier = Modifier.padding(vertical = 4.dp)) {
                             dayItems.forEach { tx ->
                                 TransactionRowItem(
                                     tx = tx,
@@ -452,6 +457,20 @@ fun TransactionsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun FilterRowFade(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .width(24.dp)
+            .height(40.dp)
+            .background(
+                Brush.horizontalGradient(
+                    colors = listOf(Color.Transparent, MaterialTheme.colorScheme.background)
+                )
+            )
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

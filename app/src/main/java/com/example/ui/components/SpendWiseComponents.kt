@@ -195,7 +195,8 @@ fun StyledCurrencyText(
     modifier: Modifier = Modifier,
     style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleMedium,
     color: Color = MaterialTheme.colorScheme.onSurface,
-    maxLines: Int = 1
+    maxLines: Int = 1,
+    shrinkToFit: Boolean = true
 ) {
     val textMeasurer = rememberTextMeasurer()
     BoxWithConstraints(modifier = modifier) {
@@ -204,9 +205,9 @@ fun StyledCurrencyText(
         } else {
             with(androidx.compose.ui.platform.LocalDensity.current) { maxWidth.roundToPx() }
         }
-        val fittedStyle = remember(formatted, currencySymbol, style, color, maxLines, maxWidthPx, textMeasurer) {
+        val fittedStyle = remember(formatted, currencySymbol, style, color, maxLines, shrinkToFit, maxWidthPx, textMeasurer) {
             var fontSize = style.fontSize
-            while (maxWidthPx != Constraints.Infinity && fontSize.value > 12f) {
+            while (shrinkToFit && maxWidthPx != Constraints.Infinity && fontSize.value > 12f) {
                 val candidateStyle = style.copy(fontSize = fontSize)
                 val candidate = buildStyledCurrencyText(formatted, currencySymbol, candidateStyle, color)
                 val layout = textMeasurer.measure(

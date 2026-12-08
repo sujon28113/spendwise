@@ -632,9 +632,10 @@ fun TransactionRowItem(
         StyledCurrencyText(
             formatted = signedAmount,
             currencySymbol = currency.symbol,
-            modifier = Modifier.wrapContentWidth(unbounded = true),
+            modifier = Modifier.wrapContentWidth(Alignment.End),
             style = MaterialTheme.typography.titleSmall,
-            color = amountColor
+            color = amountColor,
+            shrinkToFit = false
         )
     }
 }

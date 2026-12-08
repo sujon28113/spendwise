@@ -438,8 +438,10 @@ fun categoryChartColors(items: List<CategoryBreakdownItem>): List<Color> {
         )
     ).forEach { item ->
         var colorIndex = item.colorIndex.mod(ChartPalette.size)
-        repeat(ChartPalette.size) {
-            if (colorIndex in usedColors) colorIndex = (colorIndex + 1).mod(ChartPalette.size)
+        var attempts = 0
+        while (colorIndex in usedColors && attempts < ChartPalette.size) {
+            colorIndex = (colorIndex + 1).mod(ChartPalette.size)
+            attempts++
         }
         colorByCategory[categoryKey(item)] = colorIndex
         usedColors += colorIndex

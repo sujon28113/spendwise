@@ -17,7 +17,7 @@ import com.example.domain.CurrencyFormatter
 import com.example.domain.FinanceCalculator
 import com.example.ui.SpendWiseUiState
 import com.example.ui.components.*
-import com.example.ui.theme.ChartPalette
+import com.example.ui.components.categoryChartColors
 import com.example.ui.theme.LocalSpendWiseColors
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -268,8 +268,9 @@ fun AnalyticsScreen(
                             hideBalances = hide
                         )
                         Spacer(Modifier.height(16.dp))
-                        breakdown.forEach { item ->
-                            val color = ChartPalette[item.colorIndex.mod(ChartPalette.size)]
+                        val categoryColors = categoryChartColors(breakdown)
+                        breakdown.forEachIndexed { index, item ->
+                            val color = categoryColors[index]
                             Column(modifier = Modifier.padding(vertical = 4.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(item.categoryName, style = MaterialTheme.typography.bodySmall)

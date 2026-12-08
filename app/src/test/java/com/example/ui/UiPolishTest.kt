@@ -9,9 +9,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import com.example.R
 import com.example.data.preferences.ThemeMode
+import com.example.domain.CategoryBreakdownItem
 import com.example.domain.FinancialSnapshot
 import com.example.domain.NetWorthSummary
 import com.example.domain.YearlySummary
+import com.example.ui.components.categoryChartColors
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.MoreHubScreen
 import com.example.ui.theme.DarkBackground
@@ -32,6 +34,7 @@ import com.example.ui.theme.HeroGradientMint
 import com.example.ui.theme.NegativeDark
 import com.example.ui.theme.PositiveDark
 import com.example.ui.theme.SpendWiseTheme
+import com.example.ui.theme.SpendWiseTypography
 import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.assertEquals
@@ -102,17 +105,36 @@ class UiPolishTest {
         assertEquals(Color(0xFFD4E0BC), HeroGradientLime)
         assertEquals(
             listOf(
-                Color(0xFFF5F5F5),
-                Color(0xFFD0D0D0),
-                Color(0xFFBDBDBD),
-                Color(0xFF9E9E9E),
-                Color(0xFF8E8E93),
-                Color(0xFF757575),
-                Color(0xFF616161),
-                Color(0xFF343434)
+                Color(0xFF7C6CF0),
+                Color(0xFF5AA9E6),
+                Color(0xFF4FC9B0),
+                Color(0xFFE6B450),
+                Color(0xFFE58BB8),
+                Color(0xFFF0885A),
+                Color(0xFFA3C96B),
+                Color(0xFF9AA5B1)
             ),
             ChartPalette
         )
+        assertEquals(44f, SpendWiseTypography.displayLarge.fontSize.value, 0f)
+        assertEquals(26f, SpendWiseTypography.headlineSmall.fontSize.value, 0f)
+        assertEquals(13f, SpendWiseTypography.bodySmall.fontSize.value, 0f)
+        assertEquals(12f, SpendWiseTypography.labelSmall.fontSize.value, 0f)
+    }
+
+    @Test
+    fun categoryColorsStayStableAndAvoidCollisionsWithinAChart() {
+        val categories = listOf(
+            CategoryBreakdownItem(1, "Zed", "category", 0, 100.0, 0.5f),
+            CategoryBreakdownItem(2, "Alpha", "category", 8, 100.0, 0.5f)
+        )
+        val colorsByName = categories.zip(categoryChartColors(categories)).associate { it.first.categoryName to it.second }
+        val reversedColorsByName = categories.reversed()
+            .zip(categoryChartColors(categories.reversed()))
+            .associate { it.first.categoryName to it.second }
+
+        assertEquals(colorsByName, reversedColorsByName)
+        org.junit.Assert.assertNotEquals(colorsByName["Zed"], colorsByName["Alpha"])
     }
 
     @Test

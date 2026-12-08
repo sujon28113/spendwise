@@ -193,7 +193,12 @@ object GoogleDriveBackup {
     }
 
     fun markConnected(context: Context, result: AuthorizationResult) {
-        connected(context, result.googleSignInAccount?.email ?: result.googleSignInAccount?.account?.name)
+        connected(context, accountEmail(result))
+    }
+
+    fun accountEmail(result: AuthorizationResult): String? {
+        val account = result.toGoogleSignInAccount() ?: return null
+        return account.email ?: account.account?.name
     }
 
     suspend fun listBackups(context: Context): List<RemoteBackup> {
@@ -223,11 +228,12 @@ object GoogleDriveBackup {
             accessWasRevoked(context)
             throw ReconnectRequiredException("Reconnect needed", e)
         }
-        if (result.hasResolution() || result.accessToken.isNullOrBlank()) {
+        val token = result.accessToken?.takeIf { it.isNotBlank() }
+        if (result.hasResolution() || token == null) {
             accessWasRevoked(context)
             throw ReconnectRequiredException("Reconnect needed")
         }
-        return result.accessToken
+        return token
     }
 
     private fun isTransientAuthorizationFailure(error: Throwable): Boolean {

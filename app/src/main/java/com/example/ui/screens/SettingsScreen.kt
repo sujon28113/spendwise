@@ -104,10 +104,8 @@ fun SettingsScreen(
                 Identity.getAuthorizationClient(context)
                     .getAuthorizationResultFromIntent(result.data)
             }.onSuccess { authorization ->
-                onDriveConnected(
-                    authorization.googleSignInAccount?.email
-                        ?: authorization.googleSignInAccount?.account?.name
-                )
+                GoogleDriveBackup.accountEmail(authorization)?.let(onDriveConnected)
+                    ?: onDriveAuthFailure("Unable to identify Google account")
             }
 
         }
@@ -450,10 +448,8 @@ fun SettingsScreen(
                                                         )
                                                     }
                                                 } else {
-                                                    onDriveConnected(
-                                                        authorization.googleSignInAccount?.email
-                                                            ?: authorization.googleSignInAccount?.account?.name
-                                                    )
+                                                    GoogleDriveBackup.accountEmail(authorization)?.let(onDriveConnected)
+                                                        ?: onDriveAuthFailure("Unable to identify Google account")
                                                 }
                                             }
                                             .addOnFailureListener {

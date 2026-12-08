@@ -23,6 +23,7 @@ import com.example.domain.CurrencyFormatter
 import com.example.ui.SpendWiseUiState
 import com.example.ui.components.CleanCard
 import com.example.ui.components.CompactRowGroup
+import com.example.ui.components.DismissKeyboardOnBack
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.NetWorthTrendChart
 import com.example.ui.theme.LocalSpendWiseColors
@@ -329,6 +330,7 @@ private fun NetWorthEditorDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (existing == null) "Add Net Worth Item" else "Edit Net Worth Item") },
         text = {
+            DismissKeyboardOnBack()
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     SegmentedButton(

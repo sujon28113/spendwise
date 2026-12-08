@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.local.*
 import com.example.data.preferences.CurrencyOption
 import com.example.ui.components.CategoryIconBadge
+import com.example.ui.components.DismissKeyboardOnBack
 import com.example.ui.components.accountIconForType
 import com.example.ui.theme.LocalSpendWiseColors
 import java.text.SimpleDateFormat
@@ -160,6 +161,7 @@ fun QuickAddTransactionSheet(
         containerColor = MaterialTheme.colorScheme.surface,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
+        DismissKeyboardOnBack()
         Column(
             modifier = Modifier
                 .fillMaxWidth()

@@ -411,6 +411,7 @@ private fun GoalEditorDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (existing == null) "New Savings Goal" else "Edit Goal") },
         text = {
+            DismissKeyboardOnBack()
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = name,
@@ -516,6 +517,7 @@ private fun GoalCalculatorDialog(
         onDismissRequest = onDismiss,
         title = { Text("Goal Contribution Calculator") },
         text = {
+            DismissKeyboardOnBack()
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     SegmentedButton(
@@ -721,6 +723,7 @@ private fun GoalTransferDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (isDeposit) "Contribute to ${goal.name}" else "Withdraw from ${goal.name}") },
         text = {
+            DismissKeyboardOnBack()
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = "Moves funds without counting as new income or expense.",

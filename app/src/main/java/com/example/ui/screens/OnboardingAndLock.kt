@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.preferences.UserPreferences
 import com.example.data.preferences.UserPreferencesRepository
 import com.example.ui.components.CleanCard
+import com.example.ui.components.DismissKeyboardOnBack
 import com.example.ui.theme.LocalSpendWiseColors
 
 @Composable
@@ -141,6 +142,7 @@ fun AppLockOverlay(
     preferences: UserPreferences,
     onUnlocked: () -> Unit
 ) {
+    DismissKeyboardOnBack()
     val context = LocalContext.current
     val semantic = LocalSpendWiseColors.current
     var pinInput by remember { mutableStateOf("") }

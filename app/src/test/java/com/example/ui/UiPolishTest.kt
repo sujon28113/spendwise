@@ -2,6 +2,10 @@ package com.example.ui
 
 import android.content.Context
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -11,10 +15,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.R
 import com.example.data.local.CategoryEntity
 import com.example.data.local.CategoryType
+import com.example.data.local.DebtDirection
+import com.example.data.local.DebtEntity
+import com.example.data.local.DebtPersonEntity
 import com.example.data.preferences.ThemeMode
 import com.example.domain.CategoryBreakdownItem
 import com.example.domain.FinancialSnapshot
@@ -23,8 +33,10 @@ import com.example.domain.YearlySummary
 import com.example.ui.components.categoryChartColors
 import com.example.ui.components.categoryColorsForBreakdown
 import com.example.ui.screens.HomeDashboardScreen
+import com.example.ui.screens.LendBorrowScreen
 import com.example.ui.screens.MoreHubScreen
 import com.example.ui.screens.MoreRoutes
+import com.example.ui.screens.decimalInput
 import com.example.ui.theme.DarkBackground
 import com.example.ui.theme.DarkPrimary
 import com.example.ui.theme.DarkSurface
@@ -74,6 +86,49 @@ class UiPolishTest {
         composeRule.onNodeWithText("Lend & Borrow").assertExists()
         composeRule.onNodeWithText("Accounts, analytics, tools & preferences").assertDoesNotExist()
         composeRule.onNodeWithText("Trends, comparisons & category insights").assertDoesNotExist()
+    }
+
+    @Test
+    fun lendBorrowScreensFitCompactWidthAndLargeFontScale() {
+        val person = DebtPersonEntity(id = 1L, name = "Samin")
+        val debt = DebtEntity(
+            id = 1L,
+            personId = person.id,
+            direction = DebtDirection.LENT,
+            amount = 10_000.0,
+            date = System.currentTimeMillis()
+        )
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = 1.3f)) {
+                SpendWiseTheme(themeMode = ThemeMode.DARK) {
+                    Box(Modifier.width(360.dp).height(800.dp)) {
+                        LendBorrowScreen(
+                            state = SpendWiseUiState(debtPeople = listOf(person), debts = listOf(debt)),
+                            onBack = {},
+                            onSaveDebt = { _, _, _, done -> done(true) },
+                            onDeleteDebt = {},
+                            onSavePayment = { _, done -> done(true) },
+                            onDeletePayment = {}
+                        )
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Lend & Borrow").assertExists()
+        composeRule.onNodeWithText("৳10,000").assertExists()
+        composeRule.onNodeWithText("৳10.0k").assertDoesNotExist()
+        composeRule.onNodeWithText("Samin").performClick()
+        composeRule.onNodeWithText("Receive").assertExists()
+        composeRule.onNodeWithText("Details").performClick()
+        composeRule.onNodeWithText("History").assertExists()
+        composeRule.onNodeWithText("With Samin").assertDoesNotExist()
+    }
+
+    @Test
+    fun debtAmountInputAllowsOnlyDigitsAndOneDecimalPoint() {
+        assertEquals("123.45", decimalInput("৳ 1,23.4.5-"))
+        assertEquals("1234", decimalInput("12 34"))
     }
 
     @Test

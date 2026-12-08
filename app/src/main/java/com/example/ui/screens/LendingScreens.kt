@@ -5,16 +5,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Check
@@ -26,19 +30,37 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import com.example.data.local.*
 import com.example.domain.CurrencyFormatter
 import com.example.domain.DebtCalculator
 import com.example.ui.SpendWiseUiState
+import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.CleanCard
+import com.example.ui.components.DismissKeyboardOnBack
+import com.example.ui.components.ObsidianFilterPill
+import com.example.ui.theme.AppBackground
+import com.example.ui.theme.AppGreen
+import com.example.ui.theme.AppHairline
+import com.example.ui.theme.AppInset
+import com.example.ui.theme.AppRed
+import com.example.ui.theme.AppSheetHandle
+import com.example.ui.theme.AppSurface
+import com.example.ui.theme.AppSuggestionSurface
+import com.example.ui.theme.AppText
 import com.example.ui.theme.CategoryColorPalette
 import com.example.ui.theme.LocalSpendWiseColors
 import com.example.ui.theme.SpendWiseDimens
+import com.example.ui.theme.SpendWiseMetricStyle
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -62,7 +84,7 @@ private fun overdueDays(dueDate: Long?): Long {
     return ((dayStart(System.currentTimeMillis()) - dayStart(dueDate)) / 86_400_000L).coerceAtLeast(0L)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LendBorrowScreen(
     state: SpendWiseUiState,
@@ -160,42 +182,58 @@ fun LendBorrowScreen(
     }
 
     Scaffold(
+        containerColor = AppBackground,
         topBar = {
-            val title: @Composable () -> Unit = {
-                Text(
-                    selectedDebt?.let { "Debt details" } ?: selectedPerson?.name ?: "Lend & Borrow",
-                    style = MaterialTheme.typography.headlineSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            val back: @Composable () -> Unit = {
-                IconButton(onClick = {
-                    when {
+            val isHome = selectedPerson == null && selectedDebt == null
+            val title = selectedDebt?.let { "Debt details" } ?: selectedPerson?.name ?: "Lend & Borrow"
+            val back = {
+                when {
                     selectedDebt != null -> selectedDebt = null
                     selectedPerson != null -> selectedPerson = null
                     else -> onBack()
-                    }
-                }) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
                 }
             }
-            val add: @Composable () -> Unit = {
-                if (selectedPerson == null && selectedDebt == null) {
-                    Button(onClick = { addingDebt = true }, shape = CircleShape, modifier = Modifier.height(SpendWiseDimens.CompactButtonHeight)) {
-                    Icon(Icons.Outlined.Add, contentDescription = null)
-                    Text("Add")
+            Column(
+                Modifier.fillMaxWidth().background(AppBackground).windowInsetsPadding(WindowInsets.statusBars)
+            ) {
+                Box(
+                    Modifier.fillMaxWidth().height(SpendWiseDimens.CompactButtonHeight).padding(horizontal = SpendWiseDimens.ScreenMargin)
+                ) {
+                    Surface(
+                        onClick = back,
+                        modifier = Modifier.size(SpendWiseDimens.HeaderCircleSize).align(Alignment.CenterStart),
+                        shape = CircleShape,
+                        color = AppSurface
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back", tint = AppText)
+                        }
+                    }
+                    Text(
+                        text = title,
+                        modifier = if (isHome) Modifier.align(Alignment.CenterStart).fillMaxWidth()
+                            .padding(
+                                start = SpendWiseDimens.HeaderCircleSize + SpendWiseDimens.Space12,
+                                end = SpendWiseDimens.HeaderCircleSize * 2
+                            )
+                        else Modifier.align(Alignment.Center)
+                            .padding(horizontal = SpendWiseDimens.HeaderCircleSize + SpendWiseDimens.Space16),
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = if (isHome) 26.sp else 20.sp),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (isHome) {
+                        Button(
+                            onClick = { addingDebt = true },
+                            modifier = Modifier.height(SpendWiseDimens.CompactButtonHeight).align(Alignment.CenterEnd),
+                            contentPadding = PaddingValues(horizontal = SpendWiseDimens.Space12),
+                            shape = CircleShape
+                        ) {
+                            Text("+ Add", style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp))
+                        }
                     }
                 }
-            }
-            if (selectedPerson != null || selectedDebt != null) {
-                CenterAlignedTopAppBar(title = title, navigationIcon = back)
-            } else {
-                TopAppBar(
-                    title = title,
-                    navigationIcon = back,
-                    actions = { add() }
-                )
             }
         }
     ) { padding ->
@@ -205,7 +243,6 @@ fun LendBorrowScreen(
                 if (debt != null) {
                     DebtDetails(
                         debt = debt,
-                        personName = personMap[debt.personId]?.name.orEmpty(),
                         payments = state.debtPayments.filter { it.debtId == debt.id },
                         accounts = state.accounts.associateBy { it.id },
                         currency = currency,
@@ -243,12 +280,15 @@ fun LendBorrowScreen(
                 val people = filteredDebts.mapNotNull { personMap[it.personId] }.distinctBy { it.id }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding),
-                    contentPadding = PaddingValues(horizontal = SpendWiseDimens.ScreenMargin, vertical = SpendWiseDimens.Space16),
+                    contentPadding = PaddingValues(vertical = SpendWiseDimens.Space16),
                     verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space16)
                 ) {
                     item {
-                        CleanCard {
-                            Row(Modifier.fillMaxWidth()) {
+                        CleanCard(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = SpendWiseDimens.ScreenMargin),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = SpendWiseDimens.Space16)
+                        ) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 SummaryColumn("They owe me", lentOpen.sumOf { remainingAmount(it, state.debtPayments) }, currency, semantic.positive, Modifier.weight(1f))
                                 SummaryColumn("I owe", borrowedOpen.sumOf { remainingAmount(it, state.debtPayments) }, currency, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
                                 val net = lentOpen.sumOf { remainingAmount(it, state.debtPayments) } -
@@ -258,21 +298,28 @@ fun LendBorrowScreen(
                         }
                     }
                     item {
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space8)) {
-                            listOf("All", "They owe me", "I owe", "Settled").forEachIndexed { index, label ->
-                                val value = DebtFilter.entries[index]
-                                FilterChip(
-                                    selected = filter == value,
-                                    onClick = { filter = value },
-                                    label = { Text(label, maxLines = 1) }
+                        LazyRow(
+                            modifier = Modifier.fillParentMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = SpendWiseDimens.ScreenMargin),
+                            horizontalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space8)
+                        ) {
+                            items(
+                                listOf(
+                                    DebtFilter.ALL to "All",
+                                    DebtFilter.LENT to "They owe me",
+                                    DebtFilter.BORROWED to "I owe",
+                                    DebtFilter.SETTLED to "Settled"
                                 )
+                            ) { (value, label) ->
+                                ObsidianFilterPill(label, selected = filter == value, onClick = { filter = value })
                             }
                         }
                     }
                     if (people.isEmpty()) {
                         item {
                             Column(
-                                Modifier.fillMaxWidth().padding(vertical = SpendWiseDimens.Space40),
+                                Modifier.fillMaxWidth().padding(horizontal = SpendWiseDimens.ScreenMargin)
+                                    .padding(vertical = SpendWiseDimens.Space40),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Box(
@@ -286,26 +333,63 @@ fun LendBorrowScreen(
                                 Spacer(Modifier.height(SpendWiseDimens.Space12))
                                 Text("Keep track of money you lend and borrow.", color = semantic.mutedText)
                                 Spacer(Modifier.height(SpendWiseDimens.Space16))
-                                Button(onClick = { addingDebt = true }, shape = CircleShape) { Text("+ Add") }
+                                Button(onClick = { addingDebt = true }, shape = CircleShape, modifier = Modifier.height(SpendWiseDimens.CompactButtonHeight)) { Text("+ Add") }
                             }
                         }
                     } else {
                         if (filter == DebtFilter.ALL || filter == DebtFilter.LENT) {
                             val grouped = groupPeople(people, filteredDebts, DebtDirection.LENT, state.debtPayments)
-                            if (grouped.isNotEmpty()) item { Text("They owe me", color = semantic.mutedText, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp)) }
+                            if (grouped.isNotEmpty()) {
+                                item {
+                                    Text(
+                                        "They owe me",
+                                        modifier = Modifier.padding(horizontal = SpendWiseDimens.ScreenMargin),
+                                        color = semantic.mutedText,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp)
+                                    )
+                                }
+                            }
                             item {
-                                if (grouped.isNotEmpty()) CleanCard { PersonGroup(grouped, state.debtPayments, currency, true, onPerson = { selectedPerson = it }) }
+                                if (grouped.isNotEmpty()) CleanCard(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = SpendWiseDimens.ScreenMargin),
+                                    contentPadding = PaddingValues(horizontal = SpendWiseDimens.Space16, vertical = SpendWiseDimens.Space4)
+                                ) { PersonGroup(grouped, state.debtPayments, currency, true, onPerson = { selectedPerson = it }) }
                             }
                         }
                         if (filter == DebtFilter.ALL || filter == DebtFilter.BORROWED) {
                             val grouped = groupPeople(people, filteredDebts, DebtDirection.BORROWED, state.debtPayments)
-                            if (grouped.isNotEmpty()) item { Text("I owe", color = semantic.mutedText, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp)) }
+                            if (grouped.isNotEmpty()) {
+                                item {
+                                    Text(
+                                        "I owe",
+                                        modifier = Modifier.padding(horizontal = SpendWiseDimens.ScreenMargin),
+                                        color = semantic.mutedText,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp)
+                                    )
+                                }
+                            }
                             item {
-                                if (grouped.isNotEmpty()) CleanCard { PersonGroup(grouped, state.debtPayments, currency, false, onPerson = { selectedPerson = it }) }
+                                if (grouped.isNotEmpty()) CleanCard(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = SpendWiseDimens.ScreenMargin),
+                                    contentPadding = PaddingValues(horizontal = SpendWiseDimens.Space16, vertical = SpendWiseDimens.Space4)
+                                ) { PersonGroup(grouped, state.debtPayments, currency, false, onPerson = { selectedPerson = it }) }
                             }
                         }
                         if (filter == DebtFilter.SETTLED) {
-                            item { CleanCard { PersonGroup(groupPeople(people, filteredDebts, null, state.debtPayments), state.debtPayments, currency, true, onPerson = { selectedPerson = it }) } }
+                            item {
+                                CleanCard(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = SpendWiseDimens.ScreenMargin),
+                                    contentPadding = PaddingValues(horizontal = SpendWiseDimens.Space16, vertical = SpendWiseDimens.Space4)
+                                ) {
+                                    PersonGroup(
+                                        groupPeople(people, filteredDebts, null, state.debtPayments),
+                                        state.debtPayments,
+                                        currency,
+                                        true,
+                                        onPerson = { selectedPerson = it }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -325,11 +409,12 @@ private fun SummaryColumn(
     Column(modifier.padding(end = SpendWiseDimens.Space4)) {
         Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), color = LocalSpendWiseColors.current.mutedText, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
-            CurrencyFormatter.formatCompact(value, currency),
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
+            CurrencyFormatter.format(value, currency),
+            style = SpendWiseMetricStyle,
             color = color,
             maxLines = 1,
-            softWrap = false
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -357,7 +442,7 @@ private fun PersonGroup(
         grouped.forEachIndexed { index, (person, debts) ->
             Row(
                 Modifier.fillMaxWidth().height(SpendWiseDimens.CompactListRowHeight).clip(RoundedCornerShape(SpendWiseDimens.Space12))
-                    .clickable { onPerson(person) }.padding(horizontal = SpendWiseDimens.Space4),
+                    .clickable { onPerson(person) },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val paletteColor = CategoryColorPalette[(person.id % CategoryColorPalette.size).toInt()]
@@ -392,7 +477,7 @@ private fun PersonGroup(
                 }
                 Spacer(Modifier.width(SpendWiseDimens.Space8))
                 Text(
-                    CurrencyFormatter.formatCompact(debts.sumOf { remainingAmount(it, payments) }, currency),
+                    CurrencyFormatter.format(debts.sumOf { remainingAmount(it, payments) }, currency),
                     style = MaterialTheme.typography.titleMedium,
                     color = if (lent) semantic.positive else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1
@@ -446,7 +531,8 @@ private fun DebtCard(
     payments: List<DebtPaymentEntity>,
     currency: com.example.data.preferences.CurrencyOption,
     onClick: () -> Unit,
-    onPay: () -> Unit
+    onPay: () -> Unit,
+    showDetailsButton: Boolean = true
 ) {
     val semantic = LocalSpendWiseColors.current
     val remaining = remainingAmount(debt, payments)
@@ -456,7 +542,6 @@ private fun DebtCard(
     val status = when {
         settled -> "Settled"
         overdue -> "Overdue"
-        paid > 0.0 -> "Partly paid"
         else -> "Open"
     }
     val progress by animateFloatAsState(
@@ -465,43 +550,116 @@ private fun DebtCard(
     )
     CleanCard(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        containerColor = if (settled) MaterialTheme.colorScheme.surface.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surface
+        containerColor = if (settled) AppSurface.copy(alpha = 0.55f) else AppSurface,
+        contentPadding = PaddingValues(SpendWiseDimens.Space16)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            AssistChip(onClick = {}, label = { Text(if (debt.direction == DebtDirection.LENT) "Lent" else "Borrowed") })
+            Surface(
+                shape = CircleShape,
+                color = if (debt.direction == DebtDirection.LENT) AppGreen.copy(alpha = 0.16f) else AppInset
+            ) {
+                Text(
+                    if (debt.direction == DebtDirection.LENT) "Lent" else "Borrowed",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (debt.direction == DebtDirection.LENT) AppGreen else MaterialTheme.colorScheme.onSurface
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(status, style = MaterialTheme.typography.labelSmall, color = if (overdue) semantic.negative else semantic.mutedText)
-                if (settled) Icon(Icons.Outlined.Check, "Settled", tint = semantic.positive)
-                else {
-                    Spacer(Modifier.width(SpendWiseDimens.Space8))
-                    Text(CurrencyFormatter.format(remaining, currency), style = MaterialTheme.typography.titleLarge)
+                Text(
+                    status,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = when {
+                        settled -> semantic.positive
+                        overdue -> semantic.negative
+                        else -> semantic.mutedText
+                    }
+                )
+                if (settled) {
+                    Spacer(Modifier.width(SpendWiseDimens.Space4))
+                    Icon(Icons.Outlined.Check, "Settled", tint = semantic.positive, modifier = Modifier.size(16.dp))
                 }
             }
         }
-        Text(debtDateFormat.format(Date(debt.date)) + if (debt.note.isNotBlank()) " · ${debt.note}" else "", color = semantic.mutedText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("of ${CurrencyFormatter.format(debt.amount, currency)}", color = semantic.mutedText, style = MaterialTheme.typography.bodySmall)
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.fillMaxWidth().height(SpendWiseDimens.ProgressHeight).clip(CircleShape),
-            color = semantic.positive,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant
+        Text(
+            CurrencyFormatter.format(remaining, currency),
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1
         )
-        debt.dueDate?.let {
-            Text("Due ${debtDateFormat.format(Date(it))}", color = if (overdue) semantic.negative else semantic.mutedText, style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(SpendWiseDimens.Space4))
+        Text(
+            buildString {
+                append(if (debt.direction == DebtDirection.LENT) "Lent " else "Borrowed ")
+                append(debtDateFormat.format(Date(debt.date)))
+                debt.dueDate?.let { append(" · due ${debtDateFormat.format(Date(it))}") }
+            },
+            color = semantic.mutedText,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(SpendWiseDimens.Space16))
+        AnimatedProgressBar(
+            progress = progress,
+            color = AppText,
+            modifier = Modifier.fillMaxWidth(),
+            heightDp = 8
+        )
+        Spacer(Modifier.height(SpendWiseDimens.Space8))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                "${CurrencyFormatter.format(paid, currency)} ${if (debt.direction == DebtDirection.LENT) "received" else "paid"}",
+                color = semantic.mutedText,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1
+            )
+            Text(
+                "of ${CurrencyFormatter.format(debt.amount, currency)}",
+                color = semantic.mutedText,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1
+            )
         }
+        Spacer(Modifier.height(SpendWiseDimens.Space16))
         if (!settled) {
-            Button(onClick = onPay, modifier = Modifier.fillMaxWidth().height(SpendWiseDimens.CompactButtonHeight), shape = CircleShape) {
-                Text(if (debt.direction == DebtDirection.LENT) "Receive" else "Pay")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)) {
+                Button(
+                    onClick = onPay,
+                    modifier = Modifier.weight(1f).height(SpendWiseDimens.CompactButtonHeight),
+                    shape = CircleShape
+                ) {
+                    Text(if (debt.direction == DebtDirection.LENT) "Receive" else "Pay")
+                }
+                if (showDetailsButton) {
+                    Button(
+                        onClick = onClick,
+                        modifier = Modifier.weight(1f).height(SpendWiseDimens.CompactButtonHeight),
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, AppHairline),
+                        colors = ButtonDefaults.buttonColors(containerColor = AppInset, contentColor = MaterialTheme.colorScheme.onSurface)
+                    ) {
+                        Text("Details")
+                    }
+                }
+            }
+        } else if (showDetailsButton) {
+            Button(
+                onClick = onClick,
+                modifier = Modifier.fillMaxWidth().height(SpendWiseDimens.CompactButtonHeight),
+                shape = CircleShape,
+                border = BorderStroke(1.dp, AppHairline),
+                colors = ButtonDefaults.buttonColors(containerColor = AppInset, contentColor = MaterialTheme.colorScheme.onSurface)
+            ) {
+                Text("Details")
             }
         }
-        TextButton(onClick = onClick, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Details") }
     }
 }
 
 @Composable
 private fun DebtDetails(
     debt: DebtEntity,
-    personName: String,
     payments: List<DebtPaymentEntity>,
     accounts: Map<Long, AccountEntity>,
     currency: com.example.data.preferences.CurrencyOption,
@@ -518,8 +676,13 @@ private fun DebtDetails(
         verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space16)
     ) {
         item {
-            DebtCard(debt, payments, currency, onClick = {}, onPay = {})
-            Text("With $personName", color = semantic.mutedText, modifier = Modifier.padding(top = SpendWiseDimens.Space8))
+            DebtCard(debt, payments, currency, onClick = {}, onPay = {}, showDetailsButton = false)
+            Text(
+                "History",
+                color = semantic.mutedText,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                modifier = Modifier.padding(top = SpendWiseDimens.Space8)
+            )
         }
         item {
             CleanCard {
@@ -549,8 +712,20 @@ private fun DebtDetails(
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)) {
-                OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f), shape = CircleShape) { Text("Edit") }
-                OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f), shape = CircleShape) { Text("Delete", color = semantic.negative) }
+                Button(
+                    onClick = onEdit,
+                    modifier = Modifier.weight(1f).height(SpendWiseDimens.ButtonHeight),
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, AppHairline),
+                    colors = ButtonDefaults.buttonColors(containerColor = AppInset, contentColor = MaterialTheme.colorScheme.onSurface)
+                ) { Text("Edit") }
+                Button(
+                    onClick = onDelete,
+                    modifier = Modifier.weight(1f).height(SpendWiseDimens.ButtonHeight),
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, AppHairline),
+                    colors = ButtonDefaults.buttonColors(containerColor = AppInset, contentColor = AppRed)
+                ) { Text("Delete", color = AppRed) }
             }
         }
     }
@@ -566,7 +741,7 @@ private fun HistoryRow(
     modifier: Modifier = Modifier
 ) {
     val semantic = LocalSpendWiseColors.current
-    Row(modifier.fillMaxWidth().heightIn(min = SpendWiseDimens.CompactButtonHeight), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(SpendWiseDimens.IconCircleSize).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
             Icon(if (incoming) Icons.Outlined.ArrowDownward else Icons.Outlined.ArrowUpward, null, tint = if (incoming) semantic.positive else MaterialTheme.colorScheme.onSurface)
         }
@@ -584,7 +759,104 @@ private fun HistoryRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LendingTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    singleLine: Boolean = true
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val focused by interactionSource.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(SpendWiseDimens.Space16)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(shape)
+            .background(AppInset)
+            .border(
+                BorderStroke(if (focused) 1.5.dp else 1.dp, if (focused) AppText else AppHairline),
+                shape
+            )
+            .padding(horizontal = SpendWiseDimens.Space16, vertical = SpendWiseDimens.Space12),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        if (value.isEmpty()) {
+            Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = LocalSpendWiseColors.current.mutedText)
+        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = singleLine,
+            keyboardOptions = keyboardOptions,
+            interactionSource = interactionSource,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp)
+        )
+    }
+}
+
+@Composable
+private fun LendingAmountField(
+    value: String,
+    currencySymbol: String,
+    onValueChange: (String) -> Unit
+) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Amount", style = MaterialTheme.typography.labelMedium, color = LocalSpendWiseColors.current.mutedText)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(currencySymbol, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 30.sp), color = MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.width(SpendWiseDimens.Space8))
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.widthIn(min = 100.dp, max = 260.dp),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                textStyle = MaterialTheme.typography.displaySmall.copy(fontSize = 44.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface)
+            )
+        }
+    }
+}
+
+@Composable
+private fun LendingSegmentedControl(
+    selected: DebtDirection,
+    onSelect: (DebtDirection) -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().height(48.dp).clip(CircleShape).background(AppInset).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        DebtDirection.entries.forEach { option ->
+            val isSelected = selected == option
+            Surface(
+                onClick = { onSelect(option) },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                shape = CircleShape,
+                color = if (isSelected) AppSurface else Color.Transparent
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        if (option == DebtDirection.LENT) "They owe me" else "I owe them",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (isSelected) AppText else LocalSpendWiseColors.current.mutedText,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun DebtEditorSheet(
     accounts: List<Pair<AccountEntity, Double>>,
@@ -607,56 +879,68 @@ private fun DebtEditorSheet(
     var showPeople by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
-    ModalBottomSheet(onDismissRequest = onDismiss, shape = RoundedCornerShape(topStart = SpendWiseDimens.SheetTopRadius, topEnd = SpendWiseDimens.SheetTopRadius)) {
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = AppSurface,
+        shape = RoundedCornerShape(topStart = SpendWiseDimens.SheetTopRadius, topEnd = SpendWiseDimens.SheetTopRadius),
+        dragHandle = { SheetHandle() }
+    ) {
+        DismissKeyboardOnBack()
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = SpendWiseDimens.ScreenMargin).padding(bottom = SpendWiseDimens.Space24),
-            verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space16)
+            Modifier.fillMaxWidth().heightIn(max = screenHeight * 0.92f - 20.dp).imePadding()
         ) {
-            Text(if (existing == null) "Add debt" else "Edit debt", style = MaterialTheme.typography.headlineSmall)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                DebtDirection.entries.forEachIndexed { index, option ->
-                    SegmentedButton(
-                        selected = direction == option,
-                        onClick = { direction = option },
-                        shape = SegmentedButtonDefaults.itemShape(index, DebtDirection.entries.size)
-                    ) { Text(if (option == DebtDirection.LENT) "They owe me" else "I owe them", maxLines = 1) }
-                }
-            }
-            ExposedDropdownMenuBox(expanded = showPeople, onExpandedChange = { showPeople = it }) {
-                OutlinedTextField(
-                    value = personName,
-                    onValueChange = { personName = it; showPeople = true },
-                    modifier = Modifier.fillMaxWidth().menuAnchor(),
-                    label = { Text("Person") },
-                    singleLine = true
-                )
-                ExposedDropdownMenu(expanded = showPeople, onDismissRequest = { showPeople = false }) {
-                    people.filter { it.name.contains(personName, true) }.forEach { person ->
-                        DropdownMenuItem(text = { Text(person.name) }, onClick = { personName = person.name; showPeople = false })
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                    .padding(horizontal = SpendWiseDimens.ScreenMargin)
+                    .padding(top = SpendWiseDimens.Space8, bottom = SpendWiseDimens.Space16),
+                verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space16)
+            ) {
+                Text(if (existing == null) "Add debt" else "Edit debt", style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp))
+                LendingSegmentedControl(selected = direction, onSelect = { direction = it })
+                Column(verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space8)) {
+                    LendingTextField(
+                        value = personName,
+                        onValueChange = { personName = it; showPeople = true },
+                        placeholder = "Person"
+                    )
+                    val matchingPeople = people.filter { it.name.contains(personName, true) }.take(5)
+                    if (showPeople && matchingPeople.isNotEmpty()) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = AppSuggestionSurface,
+                            shape = RoundedCornerShape(SpendWiseDimens.Space16)
+                        ) {
+                            Column {
+                                matchingPeople.forEach { person ->
+                                    Text(
+                                        person.name,
+                                        modifier = Modifier.fillMaxWidth().clickable {
+                                            personName = person.name
+                                            showPeople = false
+                                        }.padding(horizontal = SpendWiseDimens.Space16, vertical = SpendWiseDimens.Space12),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
+                LendingAmountField(amountText, currency.symbol) { amountText = decimalInput(it) }
+                LendingDateField("Date", selectedDate) { selectedDate = it ?: System.currentTimeMillis() }
+                LendingDateField("Due date (optional)", dueDate) { dueDate = it }
+                AccountPicker(accounts, accountId, if (direction == DebtDirection.LENT) "Taken from" else "Received into", currency) {
+                    accountId = it
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Switch(checked = affectsBalance, onCheckedChange = { affectsBalance = it })
+                    Spacer(Modifier.width(SpendWiseDimens.Space8))
+                    Text("Update account balance")
+                }
+                LendingTextField(value = note, onValueChange = { note = it }, placeholder = "Note (optional)", singleLine = false)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
-            OutlinedTextField(
-                value = amountText,
-                onValueChange = { amountText = it.filter { char -> char.isDigit() || char == '.' } },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Amount (${currency.symbol})") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.headlineSmall
-            )
-            LendingDateField("Date", selectedDate) { selectedDate = it ?: System.currentTimeMillis() }
-            LendingDateField("Due date (optional)", dueDate) { dueDate = it }
-            AccountPicker(accounts, accountId, if (direction == DebtDirection.LENT) "Taken from" else "Received into", currency) {
-                accountId = it
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(checked = affectsBalance, onCheckedChange = { affectsBalance = it })
-                Spacer(Modifier.width(SpendWiseDimens.Space8))
-                Text("Update account balance")
-            }
-            OutlinedTextField(value = note, onValueChange = { note = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Note (optional)") })
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Button(
                 onClick = {
                     val amount = amountText.toDoubleOrNull()
@@ -683,14 +967,15 @@ private fun DebtEditorSheet(
                     }
                 },
                 enabled = !saving,
-                modifier = Modifier.fillMaxWidth().height(SpendWiseDimens.ButtonHeight),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = SpendWiseDimens.ScreenMargin).padding(bottom = SpendWiseDimens.Space16)
+                    .height(SpendWiseDimens.CompactButtonHeight),
                 shape = CircleShape
             ) { Text(if (saving) "Saving…" else "Save") }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun DebtPaymentSheet(
     debt: DebtEntity,
@@ -712,47 +997,61 @@ private fun DebtPaymentSheet(
     var error by remember { mutableStateOf<String?>(null) }
     var lowBalanceWarning by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
-    ModalBottomSheet(onDismissRequest = onDismiss, shape = RoundedCornerShape(topStart = SpendWiseDimens.SheetTopRadius, topEnd = SpendWiseDimens.SheetTopRadius)) {
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = AppSurface,
+        shape = RoundedCornerShape(topStart = SpendWiseDimens.SheetTopRadius, topEnd = SpendWiseDimens.SheetTopRadius),
+        dragHandle = { SheetHandle() }
+    ) {
+        DismissKeyboardOnBack()
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = SpendWiseDimens.ScreenMargin).padding(bottom = SpendWiseDimens.Space24),
-            verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space16)
+            Modifier.fillMaxWidth().heightIn(max = screenHeight * 0.92f - 20.dp).imePadding()
         ) {
-            Text(
-                when {
-                    existing != null -> "Edit payment"
-                    debt.direction == DebtDirection.LENT -> "Receive payment"
-                    else -> "Make payment"
-                },
-                style = MaterialTheme.typography.headlineSmall
-            )
-            Text("Remaining ${CurrencyFormatter.format(remaining, currency)}", color = LocalSpendWiseColors.current.mutedText)
-            OutlinedTextField(
-                value = amountText,
-                onValueChange = {
-                    amountText = it.filter { char -> char.isDigit() || char == '.' }
-                    lowBalanceWarning = false
-                },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Amount (${currency.symbol})") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space8)) {
-                AssistChip(onClick = { amountText = remaining.toString(); lowBalanceWarning = false }, label = { Text("Full") })
-                AssistChip(onClick = { amountText = (remaining / 2.0).toString(); lowBalanceWarning = false }, label = { Text("Half") })
-            }
-            AccountPicker(accounts, accountId, if (debt.direction == DebtDirection.LENT) "Received into" else "Paid from", currency) {
-                accountId = it
-                lowBalanceWarning = false
-            }
-            LendingDateField("Date", date) { date = it ?: System.currentTimeMillis() }
-            OutlinedTextField(value = note, onValueChange = { note = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Note (optional)") })
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            if (lowBalanceWarning) {
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                    .padding(horizontal = SpendWiseDimens.ScreenMargin)
+                    .padding(top = SpendWiseDimens.Space8, bottom = SpendWiseDimens.Space16),
+                verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space16)
+            ) {
                 Text(
-                    "This payment is greater than the selected account balance. Tap again to continue.",
-                    color = LocalSpendWiseColors.current.warning
+                    when {
+                        existing != null -> "Edit payment"
+                        debt.direction == DebtDirection.LENT -> "Receive payment"
+                        else -> "Make payment"
+                    },
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp)
                 )
+                Text("Remaining ${CurrencyFormatter.format(remaining, currency)}", color = LocalSpendWiseColors.current.mutedText)
+                LendingAmountField(amountText, currency.symbol) {
+                    amountText = decimalInput(it)
+                    lowBalanceWarning = false
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space8)) {
+                    ObsidianFilterPill(
+                        label = "Full",
+                        selected = false,
+                        onClick = { amountText = remaining.toString(); lowBalanceWarning = false }
+                    )
+                    ObsidianFilterPill(
+                        label = "Half",
+                        selected = false,
+                        onClick = { amountText = (remaining / 2.0).toString(); lowBalanceWarning = false }
+                    )
+                }
+                AccountPicker(accounts, accountId, if (debt.direction == DebtDirection.LENT) "Received into" else "Paid from", currency) {
+                    accountId = it
+                    lowBalanceWarning = false
+                }
+                LendingDateField("Date", date) { date = it ?: System.currentTimeMillis() }
+                LendingTextField(value = note, onValueChange = { note = it }, placeholder = "Note (optional)", singleLine = false)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (lowBalanceWarning) {
+                    Text(
+                        "This payment is greater than the selected account balance. Tap again to continue.",
+                        color = LocalSpendWiseColors.current.warning
+                    )
+                }
             }
             Button(
                 onClick = {
@@ -784,11 +1083,28 @@ private fun DebtPaymentSheet(
                     }
                 },
                 enabled = !saving,
-                modifier = Modifier.fillMaxWidth().height(SpendWiseDimens.ButtonHeight),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = SpendWiseDimens.ScreenMargin).padding(bottom = SpendWiseDimens.Space16)
+                    .height(SpendWiseDimens.CompactButtonHeight),
                 shape = CircleShape
             ) { Text(if (saving) "Saving…" else if (lowBalanceWarning) "Pay anyway" else "Save") }
         }
     }
+}
+
+@Composable
+private fun SheetHandle() {
+    Box(
+        Modifier.padding(top = SpendWiseDimens.Space8, bottom = SpendWiseDimens.Space8)
+            .size(width = 36.dp, height = 4.dp)
+            .clip(CircleShape)
+            .background(AppSheetHandle)
+    )
+}
+
+internal fun decimalInput(raw: String): String {
+    val filtered = raw.filter { it in '0'..'9' || it == '.' }
+    val dot = filtered.indexOf('.')
+    return if (dot < 0) filtered else filtered.substring(0, dot + 1) + filtered.substring(dot + 1).replace(".", "")
 }
 
 @Composable

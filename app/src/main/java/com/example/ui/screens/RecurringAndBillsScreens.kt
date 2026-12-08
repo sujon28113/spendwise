@@ -28,6 +28,7 @@ import com.example.data.local.*
 import com.example.domain.CurrencyFormatter
 import com.example.ui.SpendWiseUiState
 import com.example.ui.components.CleanCard
+import com.example.ui.components.DismissKeyboardOnBack
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.billIconForType
 import com.example.ui.theme.LocalSpendWiseColors
@@ -220,6 +221,7 @@ private fun RecurringEditorDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (existing == null) "New Recurring Schedule" else "Edit Schedule") },
         text = {
+            DismissKeyboardOnBack()
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
@@ -474,6 +476,7 @@ private fun BillEditorDialog(
         onDismissRequest = onDismiss,
         title = { Text("New Bill Reminder") },
         text = {
+            DismissKeyboardOnBack()
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Bill Name") }, placeholder = { Text("e.g., DESCO Electricity") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

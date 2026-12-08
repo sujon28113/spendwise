@@ -453,6 +453,14 @@ fun SpendWiseApp(
                                     onSetPin = viewModel::setAppPin,
                                     onExportBackup = viewModel::exportBackup,
                                     onImportBackup = viewModel::importBackup,
+                                    onDriveConnected = viewModel::connectGoogleDrive,
+                                    onDriveAuthFailure = viewModel::googleDriveAuthorizationFailed,
+                                    onDriveDisconnected = viewModel::disconnectGoogleDrive,
+                                    onDriveSettings = viewModel::setGoogleDriveBackupSettings,
+                                    onDriveBackupNow = viewModel::backupToGoogleDriveNow,
+                                    onLoadDriveBackups = viewModel::loadGoogleDriveBackups,
+                                    onRestoreDriveBackup = viewModel::restoreGoogleDriveBackup,
+                                    onRetryDriveBackup = viewModel::retryGoogleDriveBackup,
                                     onLoadSampleData = viewModel::loadSampleDataExplicitly,
                                     onResetAll = viewModel::resetAllData
                                 )
@@ -472,6 +480,14 @@ fun SpendWiseApp(
                                     onSetPin = viewModel::setAppPin,
                                     onExportBackup = viewModel::exportBackup,
                                     onImportBackup = viewModel::importBackup,
+                                    onDriveConnected = viewModel::connectGoogleDrive,
+                                    onDriveAuthFailure = viewModel::googleDriveAuthorizationFailed,
+                                    onDriveDisconnected = viewModel::disconnectGoogleDrive,
+                                    onDriveSettings = viewModel::setGoogleDriveBackupSettings,
+                                    onDriveBackupNow = viewModel::backupToGoogleDriveNow,
+                                    onLoadDriveBackups = viewModel::loadGoogleDriveBackups,
+                                    onRestoreDriveBackup = viewModel::restoreGoogleDriveBackup,
+                                    onRetryDriveBackup = viewModel::retryGoogleDriveBackup,
                                     onLoadSampleData = viewModel::loadSampleDataExplicitly,
                                     onResetAll = viewModel::resetAllData
                                 )
@@ -491,6 +507,14 @@ fun SpendWiseApp(
                                     onSetPin = viewModel::setAppPin,
                                     onExportBackup = viewModel::exportBackup,
                                     onImportBackup = viewModel::importBackup,
+                                    onDriveConnected = viewModel::connectGoogleDrive,
+                                    onDriveAuthFailure = viewModel::googleDriveAuthorizationFailed,
+                                    onDriveDisconnected = viewModel::disconnectGoogleDrive,
+                                    onDriveSettings = viewModel::setGoogleDriveBackupSettings,
+                                    onDriveBackupNow = viewModel::backupToGoogleDriveNow,
+                                    onLoadDriveBackups = viewModel::loadGoogleDriveBackups,
+                                    onRestoreDriveBackup = viewModel::restoreGoogleDriveBackup,
+                                    onRetryDriveBackup = viewModel::retryGoogleDriveBackup,
                                     onLoadSampleData = viewModel::loadSampleDataExplicitly,
                                     onResetAll = viewModel::resetAllData
                                 )

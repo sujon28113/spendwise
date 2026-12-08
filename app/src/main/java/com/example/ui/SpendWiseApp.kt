@@ -1,6 +1,7 @@
 package com.example.ui
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.fadeIn
@@ -21,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -503,10 +505,10 @@ private fun ObsidianBottomBar(
     onSelect: (BottomTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bg = Color(0xF2101010)
-    val pillBg = MaterialTheme.colorScheme.surface
-    val activeColor = MaterialTheme.colorScheme.onSurface
-    val mutedColor = LocalSpendWiseColors.current.mutedText
+    val bg = Color(0xFF141414)
+    val pillBg = Color(0xFF2A2A2A)
+    val activeColor = Color.White
+    val mutedColor = Color(0xFF8E8E93)
 
     Box(
         modifier = modifier
@@ -518,30 +520,40 @@ private fun ObsidianBottomBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(SpendWiseDimens.BottomNavHeight)
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             tabs.forEach { tab ->
                 val selected = isSelected(tab)
+                val tabWeight by animateFloatAsState(
+                    targetValue = if (selected) 1.4f else 1f,
+                    animationSpec = tween(200, easing = LinearOutSlowInEasing),
+                    label = "bottom_nav_weight_${tab.route}"
+                )
                 val interaction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
+                        .weight(tabWeight)
                         .height(SpendWiseDimens.SelectedNavHeight)
-                        .clip(CircleShape)
-                        .background(if (selected) pillBg else Color.Transparent)
+                        .then(
+                            if (selected) Modifier.requiredWidthIn(min = 104.dp)
+                            else if (tab == BottomTab.TRANSACTIONS) Modifier.requiredWidthIn(min = 68.dp)
+                            else Modifier
+                        )
+                        .then(if (selected) Modifier.clip(CircleShape) else Modifier)
+                        .background(if (selected) pillBg else Color.Transparent, CircleShape)
                         .clickable(
                             interactionSource = interaction,
                             indication = null,
                             onClick = { onSelect(tab) }
                         )
                         .testTag(tab.tag)
-                        .padding(horizontal = 6.dp),
+                        .padding(horizontal = if (selected) 16.dp else 0.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
                             imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
@@ -551,7 +563,10 @@ private fun ObsidianBottomBar(
                         )
                         Text(
                             text = tab.label,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            ),
                             color = if (selected) activeColor else mutedColor,
                             maxLines = 1,
                             softWrap = false,
@@ -566,7 +581,7 @@ private fun ObsidianBottomBar(
                 .fillMaxWidth()
                 .height(1.dp)
                 .align(Alignment.TopCenter)
-                .background(Color.White.copy(alpha = 0.06f))
+                .background(Color.White.copy(alpha = 0.08f))
         )
     }
 }

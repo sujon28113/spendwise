@@ -93,7 +93,7 @@ fun AccountsScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(pad),
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item {
                     CleanCard {

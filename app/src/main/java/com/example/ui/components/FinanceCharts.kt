@@ -131,7 +131,7 @@ fun MinimalDonutChart(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = item.categoryName,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         modifier = Modifier.weight(1f)
@@ -139,7 +139,7 @@ fun MinimalDonutChart(
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = "${(item.percentage * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp),
                         color = LocalSpendWiseColors.current.mutedText
                     )
                 }

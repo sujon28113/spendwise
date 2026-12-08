@@ -430,7 +430,7 @@ fun TransactionsScreen(
             grouped.forEach { (dayLabel, dayItems) ->
                 item(key = "day_group_$dayLabel") {
                     Column(
-                        modifier = Modifier.padding(bottom = 4.dp),
+                        modifier = Modifier.padding(bottom = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
@@ -439,17 +439,19 @@ fun TransactionsScreen(
                             color = semantic.mutedText,
                             modifier = Modifier.padding(top = 6.dp, start = 4.dp)
                         )
-                        CompactRowGroup(modifier = Modifier.padding(vertical = 4.dp)) {
-                            dayItems.forEach { tx ->
-                                TransactionRowItem(
-                                    tx = tx,
-                                    category = tx.categoryId?.let { catMap[it] },
-                                    accountName = accMap[tx.accountId]?.name ?: "Account",
-                                    toAccountName = tx.toAccountId?.let { accMap[it]?.name },
-                                    currency = currency,
-                                    hide = hide,
-                                    onClick = { inspectingTx = tx }
-                                )
+                        CompactRowGroup {
+                            Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                                dayItems.forEach { tx ->
+                                    TransactionRowItem(
+                                        tx = tx,
+                                        category = tx.categoryId?.let { catMap[it] },
+                                        accountName = accMap[tx.accountId]?.name ?: "Account",
+                                        toAccountName = tx.toAccountId?.let { accMap[it]?.name },
+                                        currency = currency,
+                                        hide = hide,
+                                        onClick = { inspectingTx = tx }
+                                    )
+                                }
                             }
                         }
                     }

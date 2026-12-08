@@ -34,9 +34,10 @@ object SpendWiseDimens {
     val HeaderCircleSize = 48.dp
     val ProgressHeight = 8.dp
     val ListRowHeight = 76.dp
-    val CompactListRowHeight = 64.dp
-    val SelectedNavHeight = 64.dp
-    val BottomFadeHeight = 120.dp
+    val CompactListRowHeight = 60.dp
+    val SelectedNavHeight = 56.dp
+    val BottomNavHeight = 72.dp
+    val BottomContentPadding = 88.dp
 }
 
 @Immutable

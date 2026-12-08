@@ -18,7 +18,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -48,7 +47,7 @@ private enum class BottomTab(
     val tag: String
 ) {
     HOME("home", "Home", Icons.Filled.Home, Icons.Outlined.Home, "nav_home"),
-    TRANSACTIONS("transactions", "Transaction", Icons.Filled.ReceiptLong, Icons.Outlined.ReceiptLong, "nav_transactions"),
+    TRANSACTIONS("transactions", "Transactions", Icons.Filled.ReceiptLong, Icons.Outlined.ReceiptLong, "nav_transactions"),
     BUDGET("budget", "Budget", Icons.Filled.PieChart, Icons.Outlined.PieChart, "nav_budget"),
     GOALS("goals", "Goals", Icons.Filled.Flag, Icons.Outlined.Flag, "nav_goals"),
     MORE("more", "More", Icons.Filled.GridView, Icons.Outlined.GridView, "nav_more")
@@ -503,78 +502,70 @@ private fun ObsidianBottomBar(
     onSelect: (BottomTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bg = MaterialTheme.colorScheme.background
+    val bg = Color(0xF2101010)
     val pillBg = MaterialTheme.colorScheme.surface
     val activeColor = MaterialTheme.colorScheme.onSurface
     val mutedColor = LocalSpendWiseColors.current.mutedText
-    val fadeBrush = remember(bg) {
-        Brush.verticalGradient(
-            colorStops = arrayOf(
-                0.0f to Color.Transparent,
-                0.45f to bg,
-                1.0f to bg
-            )
-        )
-    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(SpendWiseDimens.BottomFadeHeight)
-            .background(fadeBrush)
+            .background(bg)
+            .windowInsetsPadding(WindowInsets.navigationBars)
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .height(SpendWiseDimens.BottomNavHeight)
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                tabs.forEach { tab ->
-                    val selected = isSelected(tab)
-                    val interaction = remember { MutableInteractionSource() }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(CircleShape)
-                            .background(if (selected) pillBg else Color.Transparent)
-                            .clickable(
-                                interactionSource = interaction,
-                                indication = null,
-                                onClick = { onSelect(tab) }
-                            )
-                            .testTag(tab.tag)
-                            .padding(horizontal = 4.dp, vertical = 8.dp)
-                            .heightIn(min = SpendWiseDimens.SelectedNavHeight),
-                        contentAlignment = Alignment.Center
+            tabs.forEach { tab ->
+                val selected = isSelected(tab)
+                val interaction = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .height(SpendWiseDimens.SelectedNavHeight)
+                        .clip(CircleShape)
+                        .background(if (selected) pillBg else Color.Transparent)
+                        .clickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            onClick = { onSelect(tab) }
+                        )
+                        .testTag(tab.tag)
+                        .padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                contentDescription = tab.label,
-                                tint = if (selected) activeColor else mutedColor,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = tab.label,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (selected) activeColor else mutedColor,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Icon(
+                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                            contentDescription = tab.label,
+                            tint = if (selected) activeColor else mutedColor,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Text(
+                            text = tab.label,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                            color = if (selected) activeColor else mutedColor,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Visible
+                        )
                     }
                 }
             }
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .align(Alignment.TopCenter)
+                .background(Color.White.copy(alpha = 0.06f))
+        )
     }
 }

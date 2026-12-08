@@ -23,7 +23,8 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeout
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -47,6 +48,20 @@ private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
     "deadline exceeded"
 )
 
+internal suspend fun collectAiTextChunks(
+    chunks: Flow<String?>,
+    onAccumulatedText: suspend (String) -> Unit
+): String {
+    val accumulated = StringBuilder()
+    chunks.collect { chunk ->
+        if (!chunk.isNullOrEmpty()) {
+            accumulated.append(chunk)
+            onAccumulatedText(accumulated.toString())
+        }
+    }
+    return accumulated.toString()
+}
+
 data class AiConversationTurn(
     val isUser: Boolean,
     val text: String
@@ -56,7 +71,7 @@ sealed interface AiStreamEvent {
     data object Loading : AiStreamEvent
     data class Streaming(val accumulatedText: String) : AiStreamEvent
     data class Success(val fullText: String) : AiStreamEvent
-    data class Error(val message: String) : AiStreamEvent
+    data class Error(val message: String, val partialResponse: String = "") : AiStreamEvent
 }
 
 interface AiAssistantRepository {
@@ -133,17 +148,19 @@ class FirebaseAiAssistantRepository : AiAssistantRepository {
     }
 
     private suspend fun <T> runWithFallback(
-        block: suspend (GenerativeModel) -> T
+        block: suspend (GenerativeModel) -> T,
+        canFallback: () -> Boolean = { true }
     ): T {
         try {
             return withTimeout(PRIMARY_TIMEOUT_MS) { block(primaryModel) }
         } catch (e: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
+            if (!canFallback()) throw e
             Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back", e)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (!isTransientAiFailure(e)) {
+            if (!isTransientAiFailure(e) || !canFallback()) {
                 throw e
             }
             Log.w(TAG, "Primary model hit transient error; falling back", e)
@@ -160,8 +177,10 @@ class FirebaseAiAssistantRepository : AiAssistantRepository {
         recurring: List<RecurringTransactionEntity>,
         bills: List<BillReminderEntity>,
         currency: CurrencyOption
-    ): Flow<AiStreamEvent> = flow {
-        emit(AiStreamEvent.Loading)
+    ): Flow<AiStreamEvent> = channelFlow {
+        send(AiStreamEvent.Loading)
+        var accumulatedResponse = ""
+        var hasStreamedText = false
         try {
             val contextBlock = buildFinancialContext(
                 snapshot, recentTransactions, goals, recurring, bills, currency
@@ -179,38 +198,47 @@ class FirebaseAiAssistantRepository : AiAssistantRepository {
                 $question
             """.trimIndent()
 
-            val fullText = runWithFallback { model ->
-                val chat = model.startChat(history = chatHistory)
-                val accumulated = StringBuilder()
-                chat.sendMessageStream(userPrompt).collect { chunk ->
-                    val delta = chunk.text
-                    if (!delta.isNullOrEmpty()) {
-                        accumulated.append(delta)
-                        emit(AiStreamEvent.Streaming(accumulated.toString()))
-                    }
-                }
-                accumulated.toString()
-            }
+            val fullText = runWithFallback(
+                block = { model ->
+                    val chat = model.startChat(history = chatHistory)
+                    collectAiTextChunks(
+                        chunks = chat.sendMessageStream(userPrompt).map { it.text },
+                        onAccumulatedText = { text ->
+                            accumulatedResponse = text
+                            hasStreamedText = true
+                            send(AiStreamEvent.Streaming(text))
+                        }
+                    )
+                },
+                canFallback = { !hasStreamedText }
+            )
 
             if (fullText.isNotBlank()) {
-                emit(AiStreamEvent.Success(fullText))
+                send(AiStreamEvent.Success(fullText))
             } else {
-                emit(AiStreamEvent.Error("Gemini returned an empty response. Please try again."))
+                send(AiStreamEvent.Error("Gemini returned an empty response. Please try again."))
             }
         } catch (e: TimeoutCancellationException) {
             Log.e(TAG, "AI assistant timed out after fallback attempt", e)
-            emit(AiStreamEvent.Error("Request timed out. Please check your connection and try again."))
+            val message = if (accumulatedResponse.isNotBlank()) {
+                "The response was interrupted. The answer above may be incomplete; please try again."
+            } else {
+                "Request timed out. Please check your connection and try again."
+            }
+            send(AiStreamEvent.Error(message, accumulatedResponse))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Firebase AI generation failed", e)
             val rawMsg = e.localizedMessage.orEmpty()
-            val friendly = if ("permission denied" in rawMsg.lowercase()) {
+            val friendly = if (accumulatedResponse.isNotBlank()) {
+                "The response was interrupted. The answer above may be incomplete; please try again."
+            } else if ("permission denied" in rawMsg.lowercase()) {
                 "Permission denied by Firebase AI Logic. Please verify in the Firebase Console that Firebase AI Logic (Gemini Developer API) is enabled for this project and that its API key allows Firebase AI Logic."
             } else {
                 rawMsg.ifBlank { "Unable to reach Gemini right now." }
             }
-            emit(AiStreamEvent.Error(friendly))
+            send(AiStreamEvent.Error(friendly, accumulatedResponse))
         }
     }
 

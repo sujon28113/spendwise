@@ -15,8 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -28,9 +26,7 @@ import com.example.data.preferences.CurrencyOption
 import com.example.domain.*
 import com.example.ui.SpendWiseUiState
 import com.example.ui.components.*
-import com.example.ui.theme.FeaturedLavenderEnd
-import com.example.ui.theme.FeaturedMintStart
-import com.example.ui.theme.FeaturedNeutralMid
+import com.example.ui.theme.DarkSurface
 import com.example.ui.theme.LocalSpendWiseColors
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -252,11 +248,12 @@ fun HomeDashboardScreen(
             }
         }
 
-        // Featured Pastel Mint-to-Lavender Gradient Monthly Budget Card
+        // Monthly Budget card
         item {
             val tb = snapshot.totalBudgetStatus
-            val heroInk = Color(0xFF0E0E0F)
-            val heroMuted = Color(0xFF4B5563)
+            val budgetBackground = DarkSurface
+            val budgetText = Color.White
+            val budgetMuted = Color(0xFFB3B3B8)
             val progressTarget = (tb?.utilizationRatio ?: 0f).coerceIn(0f, 1f)
             val animatedProgress by animateFloatAsState(
                 targetValue = progressTarget,
@@ -264,26 +261,16 @@ fun HomeDashboardScreen(
                 label = "featured_budget_progress"
             )
             val barColor = when (tb?.alertLevel) {
-                BudgetAlertLevel.EXCEEDED, BudgetAlertLevel.WARNING_2 -> Color(0xFFDC2626)
-                BudgetAlertLevel.WARNING_1 -> Color(0xFFD97706)
-                else -> heroInk
+                BudgetAlertLevel.EXCEEDED, BudgetAlertLevel.WARNING_2 -> semantic.negative
+                BudgetAlertLevel.WARNING_1 -> semantic.warning
+                else -> semantic.positive
             }
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
-                    .background(
-                        Brush.linearGradient(
-                            colorStops = arrayOf(
-                                0.0f to FeaturedMintStart,
-                                0.55f to FeaturedNeutralMid,
-                                1.0f to FeaturedLavenderEnd
-                            ),
-                            start = Offset.Zero,
-                            end = Offset.Infinite
-                        )
-                    )
+                    .background(budgetBackground)
                     .clickable(onClick = onOpenBudget)
                     .padding(20.dp)
             ) {
@@ -296,16 +283,16 @@ fun HomeDashboardScreen(
                         Text(
                             text = "Monthly Budget",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = heroInk
+                            color = budgetText
                         )
                         Surface(
                             shape = CircleShape,
-                            color = heroInk.copy(alpha = 0.08f)
+                            color = Color.White.copy(alpha = 0.12f)
                         ) {
                             Text(
                                 text = if (tb != null) "${(tb.utilizationRatio * 100).toInt()}% used" else "Set limit",
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = heroInk,
+                                color = budgetText,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
@@ -317,7 +304,7 @@ fun HomeDashboardScreen(
                         Text(
                             text = "Tap to define a monthly spending limit and track your daily pace.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = heroMuted
+                            color = budgetMuted
                         )
                     } else {
                         Row(
@@ -329,13 +316,13 @@ fun HomeDashboardScreen(
                                 formatted = "${CurrencyFormatter.format(tb.remaining, currency, hide = hide)} left",
                                 currencySymbol = currency.symbol,
                                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                                color = heroInk
+                                color = budgetText
                             )
                             StyledCurrencyText(
                                 formatted = "of ${CurrencyFormatter.format(tb.effectiveAllocated, currency, hide = hide)}",
                                 currencySymbol = currency.symbol,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = heroMuted
+                                color = budgetMuted
                             )
                         }
                         Spacer(Modifier.height(12.dp))
@@ -346,7 +333,7 @@ fun HomeDashboardScreen(
                                 .height(8.dp)
                                 .clip(CircleShape),
                             color = barColor,
-                            trackColor = heroInk.copy(alpha = 0.12f)
+                            trackColor = Color.White.copy(alpha = 0.16f)
                         )
                     }
                 }

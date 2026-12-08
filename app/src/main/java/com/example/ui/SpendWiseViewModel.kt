@@ -858,7 +858,7 @@ class SpendWiseViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun connectGoogleDrive(email: String?) {
+    fun connectGoogleDrive(email: String) {
         GoogleDriveBackup.connected(getApplication(), email)
         GoogleDriveBackup.schedule(getApplication())
         statusBannerFlow.value = "Google Drive connected."

@@ -24,6 +24,7 @@ import com.example.domain.CurrencyFormatter
 import com.example.ui.SpendWiseUiState
 import com.example.ui.components.CategoryIconBadge
 import com.example.ui.components.CleanCard
+import com.example.ui.components.DismissKeyboardOnBack
 import com.example.ui.components.accountIconForType
 import com.example.ui.theme.LocalSpendWiseColors
 
@@ -294,6 +295,7 @@ private fun AccountEditorDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (existing == null) "Add Account" else "Edit Account") },
         text = {
+            DismissKeyboardOnBack()
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = name,
@@ -454,6 +456,7 @@ private fun CategoryEditorDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (existing == null) "New Category" else "Edit Category") },
         text = {
+            DismissKeyboardOnBack()
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = name,

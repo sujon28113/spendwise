@@ -418,6 +418,7 @@ private fun BudgetEditorDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (isTotalMode) "Monthly Total Budget" else "Category Budget") },
         text = {
+            DismissKeyboardOnBack()
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!isTotalMode) {
                     val selectedName = categories.firstOrNull { it.id == selectedCatId }?.name ?: "Select Category"

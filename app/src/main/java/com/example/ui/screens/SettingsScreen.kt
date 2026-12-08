@@ -41,6 +41,7 @@ import com.example.domain.GoogleDriveBackup
 import com.example.domain.RemoteBackup
 import com.example.ui.SpendWiseUiState
 import com.example.ui.components.CompactRowGroup
+import com.example.ui.components.DismissKeyboardOnBack
 import com.example.ui.theme.LocalSpendWiseColors
 import kotlinx.coroutines.launch
 
@@ -157,6 +158,7 @@ fun SettingsScreen(
             onDismissRequest = { showPinDialog = false },
             title = { Text("Set App Lock PIN") },
             text = {
+                DismissKeyboardOnBack()
                 OutlinedTextField(
                     value = pin,
                     onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
@@ -182,6 +184,7 @@ fun SettingsScreen(
             onDismissRequest = { showBackupPassphraseDialog = false },
             title = { Text("Backup Encryption") },
             text = {
+                DismissKeyboardOnBack()
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         "Enter a passphrase to encrypt this backup with AES-256, or leave blank for standard JSON.",
@@ -215,6 +218,7 @@ fun SettingsScreen(
             onDismissRequest = { showRestorePassphraseDialog = null },
             title = { Text("Restore Backup") },
             text = {
+                DismissKeyboardOnBack()
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         "If this backup was encrypted, enter its passphrase below. Restoring replaces current local data.",

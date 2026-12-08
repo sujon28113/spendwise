@@ -37,6 +37,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.data.local.TransactionEntity
 import com.example.data.local.TransactionType
 import com.example.domain.CurrencyFormatter
+import com.example.ui.components.DismissKeyboardOnBack
 import com.example.ui.screens.*
 import com.example.ui.theme.LocalSpendWiseColors
 import com.example.ui.theme.SpendWiseDimens
@@ -533,6 +534,8 @@ fun SpendWiseApp(
                         }
                     }
                 }
+
+                DismissKeyboardOnBack()
             }
         }
     }

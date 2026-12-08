@@ -608,10 +608,9 @@ private fun GoalHistorySheet(
 ) {
     val semantic = LocalSpendWiseColors.current
     val fmt = remember { SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.ENGLISH) }
-    ModalBottomSheet(
+    SpendWiseBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier

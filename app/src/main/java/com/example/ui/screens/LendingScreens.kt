@@ -48,6 +48,7 @@ import com.example.ui.components.AnimatedProgressBar
 import com.example.ui.components.CleanCard
 import com.example.ui.components.DismissKeyboardOnBack
 import com.example.ui.components.ObsidianFilterPill
+import com.example.ui.components.SpendWiseBottomSheet
 import com.example.ui.theme.AppBackground
 import com.example.ui.theme.AppGreen
 import com.example.ui.theme.AppHairline
@@ -880,11 +881,9 @@ private fun DebtEditorSheet(
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    ModalBottomSheet(
+    SpendWiseBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = AppSurface,
-        shape = RoundedCornerShape(topStart = SpendWiseDimens.SheetTopRadius, topEnd = SpendWiseDimens.SheetTopRadius),
-        dragHandle = { SheetHandle() }
+        containerColor = AppSurface
     ) {
         DismissKeyboardOnBack()
         Column(
@@ -998,11 +997,9 @@ private fun DebtPaymentSheet(
     var lowBalanceWarning by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    ModalBottomSheet(
+    SpendWiseBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = AppSurface,
-        shape = RoundedCornerShape(topStart = SpendWiseDimens.SheetTopRadius, topEnd = SpendWiseDimens.SheetTopRadius),
-        dragHandle = { SheetHandle() }
+        containerColor = AppSurface
     ) {
         DismissKeyboardOnBack()
         Column(

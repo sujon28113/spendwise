@@ -21,6 +21,7 @@ import com.example.data.local.*
 import com.example.data.preferences.CurrencyOption
 import com.example.ui.components.CategoryIconBadge
 import com.example.ui.components.DismissKeyboardOnBack
+import com.example.ui.components.SpendWiseBottomSheet
 import com.example.ui.components.accountIconForType
 import com.example.ui.theme.LocalSpendWiseColors
 import java.text.SimpleDateFormat
@@ -156,10 +157,9 @@ fun QuickAddTransactionSheet(
         }
     }
 
-    ModalBottomSheet(
+    SpendWiseBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         DismissKeyboardOnBack()
         Column(

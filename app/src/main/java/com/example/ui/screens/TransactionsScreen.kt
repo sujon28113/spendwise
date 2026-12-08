@@ -29,6 +29,7 @@ import com.example.ui.components.CompactRowGroup
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.ObsidianFilterPill
 import com.example.ui.components.StyledCurrencyText
+import com.example.ui.components.SpendWiseBottomSheet
 import com.example.ui.theme.LocalSpendWiseColors
 import com.example.ui.theme.SpendWiseDimens
 import com.example.ui.theme.SpendWiseMetricStyle
@@ -506,10 +507,9 @@ fun TransactionDetailSheet(
     }
     val isGoalLinked = tx.type == TransactionType.GOAL_CONTRIBUTION || tx.type == TransactionType.GOAL_WITHDRAWAL
 
-    ModalBottomSheet(
+    SpendWiseBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier

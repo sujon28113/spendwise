@@ -105,14 +105,7 @@ fun BudgetScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text("Monthly Budget", style = MaterialTheme.typography.headlineSmall)
-                    Text(
-                        text = "Cycle ${snapshot.yearMonth} · ${snapshot.remainingDaysInCycle} days remaining",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = semantic.mutedText
-                    )
-                }
+                Text("Monthly Budget", style = MaterialTheme.typography.headlineSmall)
                 Button(
                     onClick = { openEditor(null, totalMode = false) },
                     shape = CircleShape,

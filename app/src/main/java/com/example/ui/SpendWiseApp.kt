@@ -304,7 +304,6 @@ fun SpendWiseApp(
                             }
                             composable(BottomTab.MORE.route) {
                                 MoreHubScreen(
-                                    state = state,
                                     onNavigate = { route ->
                                         if (route == MoreRoutes.GOALS) {
                                             navigateToTab(BottomTab.GOALS.route)

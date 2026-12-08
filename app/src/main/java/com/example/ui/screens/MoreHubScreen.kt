@@ -16,8 +16,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.example.domain.CurrencyFormatter
-import com.example.ui.SpendWiseUiState
 import com.example.ui.components.CompactRowGroup
 import com.example.ui.theme.LocalSpendWiseColors
 
@@ -42,48 +40,37 @@ object MoreRoutes {
 private data class MoreMenuItem(
     val route: String,
     val title: String,
-    val subtitle: String,
     val icon: ImageVector,
     val tag: String
 )
 
 @Composable
 fun MoreHubScreen(
-    state: SpendWiseUiState,
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val semantic = LocalSpendWiseColors.current
-    val currency = state.preferences.currency
-    val hide = state.preferences.hideBalances
-    val snapshot = state.snapshot
-
     val moneyManagementItems = listOf(
         MoreMenuItem(
             MoreRoutes.ACCOUNTS,
             "Accounts & Wallets",
-            "${state.accounts.count { !it.isArchived }} active · ${CurrencyFormatter.format(snapshot?.totalBalance ?: 0.0, currency, hide = hide)}",
             Icons.Outlined.AccountBalanceWallet,
             "more_accounts"
         ),
         MoreMenuItem(
             MoreRoutes.CATEGORIES,
             "Categories",
-            "${state.categories.size} income & expense categories",
             Icons.Outlined.Category,
             "more_categories"
         ),
         MoreMenuItem(
             MoreRoutes.GOALS,
             "Savings Goals",
-            "${state.goals.size} goals · ${CurrencyFormatter.format(snapshot?.totalSavingsInGoals ?: 0.0, currency, hide = hide)} saved",
             Icons.Outlined.Flag,
             "more_goals"
         ),
         MoreMenuItem(
             MoreRoutes.NET_WORTH,
             "Net Worth Tracker",
-            "Assets minus liabilities · ${CurrencyFormatter.format(snapshot?.netWorthSummary?.netWorth ?: 0.0, currency, hide = hide)}",
             Icons.Outlined.AccountBalance,
             "more_net_worth"
         )
@@ -93,28 +80,24 @@ fun MoreHubScreen(
         MoreMenuItem(
             MoreRoutes.ANALYTICS,
             "Financial Analytics",
-            "Trends, comparisons & category insights",
             Icons.Outlined.Insights,
             "more_analytics"
         ),
         MoreMenuItem(
             MoreRoutes.CALENDAR,
             "Financial Calendar",
-            "Monthly & weekly bills, recurring & transactions",
             Icons.Outlined.CalendarMonth,
             "more_calendar"
         ),
         MoreMenuItem(
             MoreRoutes.REPORTS,
             "Monthly & Yearly Reports",
-            "Export clean PDF & Excel-ready CSV statements",
             Icons.Outlined.Description,
             "more_reports"
         ),
         MoreMenuItem(
             MoreRoutes.AI_ASSISTANT,
             "AI Financial Assistant",
-            "Ask Gemini about your real financial data",
             Icons.Outlined.AutoAwesome,
             "more_ai"
         )
@@ -124,21 +107,18 @@ fun MoreHubScreen(
         MoreMenuItem(
             MoreRoutes.RECURRING,
             "Recurring Transactions",
-            "${state.recurring.count { it.isEnabled && !it.isSubscription }} active schedules",
             Icons.Outlined.Autorenew,
             "more_recurring"
         ),
         MoreMenuItem(
             MoreRoutes.SUBSCRIPTIONS,
             "Subscriptions",
-            "${state.recurring.count { it.isSubscription && it.isEnabled }} active subscriptions",
             Icons.Outlined.Subscriptions,
             "more_subscriptions"
         ),
         MoreMenuItem(
             MoreRoutes.BILLS,
             "Bill Reminders",
-            "${state.bills.count { !it.isPaid }} unpaid reminders",
             Icons.Outlined.NotificationsActive,
             "more_bills"
         )
@@ -148,28 +128,24 @@ fun MoreHubScreen(
         MoreMenuItem(
             MoreRoutes.PURCHASE_CALC,
             "Purchase Decision Calculator",
-            "Test affordability against budget, date & goals",
             Icons.Outlined.Calculate,
             "more_purchase_calc"
         ),
         MoreMenuItem(
             MoreRoutes.SECURITY,
             "Security & App Lock",
-            if (state.preferences.appLockEnabled) "App Lock enabled" else "PIN & device authentication",
             Icons.Outlined.Lock,
             "more_security"
         ),
         MoreMenuItem(
             MoreRoutes.BACKUP,
             "Backup & Restore",
-            "Encrypted JSON export & local restore",
             Icons.Outlined.CloudDownload,
             "more_backup"
         ),
         MoreMenuItem(
             MoreRoutes.SETTINGS,
             "App Settings",
-            "Theme, currency, cycle start day & alerts",
             Icons.Outlined.Settings,
             "more_settings"
         )
@@ -183,14 +159,7 @@ fun MoreHubScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         item {
-            Column {
-                Text("More", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    text = "Accounts, analytics, tools & preferences",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = semantic.mutedText
-                )
-            }
+            Text("More", style = MaterialTheme.typography.headlineSmall)
         }
 
         item {
@@ -267,11 +236,11 @@ private fun MoreGroupSection(
                         )
                     }
                     Spacer(Modifier.width(14.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(item.title, style = MaterialTheme.typography.titleSmall)
-                        Spacer(Modifier.height(2.dp))
-                        Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = semantic.mutedText)
-                    }
+                    Text(
+                        item.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f)
+                    )
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                         contentDescription = null,

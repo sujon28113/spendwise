@@ -65,7 +65,7 @@ fun HomeDashboardScreen(
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 128.dp + navBottomInset),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Minimal Top Header: Circular visibility toggle | 36dp Cycle pill | 36dp Monthly/Weekly pill toggle
+        // Minimal top header: balance visibility toggle and monthly/weekly period selector
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -86,31 +86,6 @@ fun HomeDashboardScreen(
                             contentDescription = if (hide) "Show balances" else "Hide balances",
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.height(36.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = "Cycle ${snapshot.yearMonth}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = semantic.mutedText,
-                            maxLines = 1
-                        )
-                        Icon(
-                            imageVector = Icons.Outlined.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = semantic.mutedText,
-                            modifier = Modifier.size(15.dp)
                         )
                     }
                 }

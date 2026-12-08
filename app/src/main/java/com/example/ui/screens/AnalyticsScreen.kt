@@ -262,6 +262,7 @@ fun AnalyticsScreen(
                     } else {
                         MinimalDonutChart(
                             items = breakdown,
+                            categories = state.categories,
                             currency = currency,
                             centerLabel = "Spent",
                             centerAmount = periodExpense,

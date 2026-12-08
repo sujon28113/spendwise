@@ -32,8 +32,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.AccountType
 import com.example.data.local.BillType
+import com.example.data.local.CategoryEntity
 import com.example.data.preferences.CurrencyOption
 import com.example.domain.CurrencyFormatter
+import com.example.ui.theme.CategoryColorPalette
+import com.example.ui.theme.UncategorizedChartColor
+import com.example.ui.theme.UncategorizedCategoryColor
 import com.example.ui.theme.AppTrack
 import com.example.ui.theme.LocalSpendWiseColors
 import com.example.ui.theme.NotoSansBengaliFontFamily
@@ -608,23 +612,54 @@ fun CategoryIconBadge(
     iconKey: String,
     colorIndex: Int = 0,
     sizeDp: Int = 40,
-    iconTint: Color = MaterialTheme.colorScheme.onSurface,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant
+    category: CategoryEntity? = null,
+    categories: List<CategoryEntity> = emptyList(),
+    isUncategorized: Boolean = false,
+    iconSizeDp: Int = (sizeDp * 0.50f).toInt(),
+    iconTint: Color? = null,
+    containerColor: Color? = null
 ) {
+    val categoryColor = categoryColorFor(category, categories, colorIndex)
+    val backgroundColor = when {
+        category != null -> categoryColor.copy(alpha = 0.16f)
+        isUncategorized -> UncategorizedCategoryColor
+        else -> containerColor ?: MaterialTheme.colorScheme.surfaceVariant
+    }
+    val tint = when {
+        category != null -> categoryColor
+        isUncategorized -> Color.White
+        else -> iconTint ?: MaterialTheme.colorScheme.onSurface
+    }
     Box(
         modifier = Modifier
             .size(sizeDp.dp)
             .clip(CircleShape)
-            .background(containerColor),
+            .background(backgroundColor),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = categoryIconForKey(iconKey),
             contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size((sizeDp * 0.50f).dp)
+            tint = tint,
+            modifier = Modifier.size(iconSizeDp.dp)
         )
     }
+}
+
+fun categoryColorFor(
+    category: CategoryEntity?,
+    categories: List<CategoryEntity>,
+    fallbackColorIndex: Int = 0
+): Color {
+    if (category == null) return UncategorizedChartColor
+
+    val paletteIndex = if (category.isDefault) {
+        categories.sortedBy { it.id }.indexOfFirst { it.id == category.id }
+            .takeIf { it >= 0 } ?: fallbackColorIndex
+    } else {
+        category.colorIndex
+    }
+    return CategoryColorPalette[paletteIndex.mod(CategoryColorPalette.size)]
 }
 
 fun categoryIconForKey(key: String): ImageVector = when (key) {

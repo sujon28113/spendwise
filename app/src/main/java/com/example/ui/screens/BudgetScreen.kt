@@ -275,7 +275,17 @@ fun BudgetScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        CategoryIconBadge(iconKey = item.iconKey, sizeDp = 40)
+                        CategoryIconBadge(
+                            iconKey = item.iconKey,
+                            colorIndex = item.budget.categoryId?.let { categoryId ->
+                                state.categories.firstOrNull { it.id == categoryId }?.colorIndex
+                            } ?: 0,
+                            category = item.budget.categoryId?.let { categoryId ->
+                                state.categories.firstOrNull { it.id == categoryId }
+                            },
+                            categories = state.categories,
+                            sizeDp = 40
+                        )
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Row(

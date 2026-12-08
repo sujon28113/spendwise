@@ -472,6 +472,7 @@ fun HomeDashboardScreen(
                 } else {
                     MinimalDonutChart(
                         items = displayBreakdown,
+                        categories = state.categories,
                         currency = currency,
                         centerLabel = "Total",
                         centerAmount = displayExpense,
@@ -505,6 +506,7 @@ fun HomeDashboardScreen(
                                 TransactionRowItem(
                                     tx = tx,
                                     category = tx.categoryId?.let { catMap[it] },
+                                    categories = state.categories,
                                     accountName = accMap[tx.accountId]?.name ?: "Account",
                                     toAccountName = tx.toAccountId?.let { accMap[it]?.name },
                                     currency = currency,
@@ -593,6 +595,7 @@ private fun MetricCell(
 fun TransactionRowItem(
     tx: TransactionEntity,
     category: CategoryEntity?,
+    categories: List<CategoryEntity> = emptyList(),
     accountName: String,
     toAccountName: String? = null,
     currency: CurrencyOption,
@@ -636,6 +639,9 @@ fun TransactionRowItem(
                 else -> category?.iconKey ?: "category"
             },
             colorIndex = category?.colorIndex ?: 0,
+            category = category,
+            categories = categories,
+            isUncategorized = category == null,
             sizeDp = 40
         )
         Spacer(Modifier.width(12.dp))
@@ -675,6 +681,7 @@ fun TransactionRowItem(
 fun TransactionRowCard(
     tx: TransactionEntity,
     category: CategoryEntity?,
+    categories: List<CategoryEntity> = emptyList(),
     accountName: String,
     toAccountName: String? = null,
     currency: CurrencyOption,
@@ -689,6 +696,7 @@ fun TransactionRowCard(
             TransactionRowItem(
                 tx = tx,
                 category = category,
+                categories = categories,
                 accountName = accountName,
                 toAccountName = toAccountName,
                 currency = currency,

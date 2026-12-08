@@ -5,15 +5,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.test.core.app.ApplicationProvider
 import com.example.R
+import com.example.data.local.CategoryEntity
+import com.example.data.local.CategoryType
 import com.example.data.preferences.ThemeMode
 import com.example.domain.CategoryBreakdownItem
 import com.example.domain.FinancialSnapshot
 import com.example.domain.NetWorthSummary
 import com.example.domain.YearlySummary
 import com.example.ui.components.categoryChartColors
+import com.example.ui.components.categoryColorsForBreakdown
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.MoreHubScreen
 import com.example.ui.theme.DarkBackground
@@ -26,6 +34,7 @@ import com.example.ui.theme.AppRed
 import com.example.ui.theme.AppAmber
 import com.example.ui.theme.AppTrack
 import com.example.ui.theme.ChartPalette
+import com.example.ui.theme.CategoryColorPalette
 import com.example.ui.theme.GoalProgressViolet
 import com.example.ui.theme.HeroGradientBase
 import com.example.ui.theme.HeroGradientBlue
@@ -62,6 +71,28 @@ class UiPolishTest {
         composeRule.onNodeWithText("Accounts & Wallets").assertExists()
         composeRule.onNodeWithText("Accounts, analytics, tools & preferences").assertDoesNotExist()
         composeRule.onNodeWithText("Trends, comparisons & category insights").assertDoesNotExist()
+    }
+
+    @Test
+    fun moreScreenShowsRecurringBillsAndOneSettingsEntry() {
+        var destination: String? = null
+        composeRule.setContent {
+            SpendWiseTheme(themeMode = ThemeMode.DARK) {
+                MoreHubScreen(onNavigate = { destination = it })
+            }
+        }
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("more_recurring"))
+        composeRule.onNodeWithTag("more_recurring").assertExists()
+        composeRule.onNodeWithTag("more_bills").assertExists()
+        composeRule.onNodeWithTag("more_subscriptions").assertDoesNotExist()
+        composeRule.onNodeWithTag("more_security").assertDoesNotExist()
+        composeRule.onNodeWithTag("more_backup").assertDoesNotExist()
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("more_settings"))
+        composeRule.onNodeWithText("Purchase Decision Calculator").assertExists()
+        composeRule.onNodeWithTag("more_settings").performClick()
+        assertEquals("settings", destination)
     }
 
     @Test
@@ -107,6 +138,21 @@ class UiPolishTest {
         assertEquals(
             listOf(
                 Color(0xFFA8E0CC),
+                Color(0xFFB7A8F5),
+                Color(0xFF9CC3E8),
+                Color(0xFFD4E0BC),
+                Color(0xFFF2B58A),
+                Color(0xFFE8A0BF),
+                Color(0xFFEAD28A),
+                Color(0xFF86D0D8),
+                Color(0xFFE6E6E6),
+                Color(0xFF8B9CF0)
+            ),
+            CategoryColorPalette
+        )
+        assertEquals(
+            listOf(
+                Color(0xFFA8E0CC),
                 Color(0xFF8B7CF6),
                 Color(0xFF9CC3E8),
                 Color(0xFFD4E0BC),
@@ -144,6 +190,34 @@ class UiPolishTest {
 
         assertEquals(colorsByName, reversedColorsByName)
         org.junit.Assert.assertNotEquals(colorsByName["Zed"], colorsByName["Alpha"])
+    }
+
+    @Test
+    fun categoryColorsUseStableIdOrderAndPreserveCustomCategoryColors() {
+        val later = CategoryEntity(id = 8, name = "Later", type = CategoryType.EXPENSE, isDefault = true)
+        val earlier = CategoryEntity(id = 2, name = "Earlier", type = CategoryType.EXPENSE, isDefault = true)
+        val custom = CategoryEntity(
+            id = 12,
+            name = "Custom",
+            type = CategoryType.EXPENSE,
+            colorIndex = 3,
+            isDefault = false
+        )
+        val categories = listOf(later, custom, earlier)
+        val breakdown = listOf(
+            CategoryBreakdownItem(8, "Later", "category", 0, 40.0, 0.4f),
+            CategoryBreakdownItem(2, "Earlier", "category", 0, 50.0, 0.5f),
+            CategoryBreakdownItem(12, "Custom", "category", 0, 10.0, 0.1f)
+        )
+
+        assertEquals(
+            listOf(CategoryColorPalette[1], CategoryColorPalette[0], CategoryColorPalette[3]),
+            categoryColorsForBreakdown(breakdown, categories)
+        )
+        assertEquals(
+            categoryColorsForBreakdown(breakdown, categories),
+            categoryColorsForBreakdown(breakdown.reversed(), categories).reversed()
+        )
     }
 
     @Test

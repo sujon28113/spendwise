@@ -108,6 +108,7 @@ fun TransactionsScreen(
         TransactionDetailSheet(
             tx = tx,
             category = tx.categoryId?.let { catMap[it] },
+            categories = state.categories,
             accountName = accMap[tx.accountId]?.name ?: "Account",
             toAccountName = tx.toAccountId?.let { accMap[it]?.name },
             goalName = tx.goalId?.let { goalMap[it]?.name },
@@ -445,6 +446,7 @@ fun TransactionsScreen(
                                     TransactionRowItem(
                                         tx = tx,
                                         category = tx.categoryId?.let { catMap[it] },
+                                        categories = state.categories,
                                         accountName = accMap[tx.accountId]?.name ?: "Account",
                                         toAccountName = tx.toAccountId?.let { accMap[it]?.name },
                                         currency = currency,
@@ -480,6 +482,7 @@ private fun FilterRowFade(modifier: Modifier = Modifier) {
 fun TransactionDetailSheet(
     tx: TransactionEntity,
     category: CategoryEntity?,
+    categories: List<CategoryEntity> = emptyList(),
     accountName: String,
     toAccountName: String?,
     goalName: String?,
@@ -523,6 +526,9 @@ fun TransactionDetailSheet(
                         else -> category?.iconKey ?: "category"
                     },
                     colorIndex = category?.colorIndex ?: 0,
+                    category = category,
+                    categories = categories,
+                    isUncategorized = category == null,
                     sizeDp = 44
                 )
                 Column(modifier = Modifier.weight(1f)) {

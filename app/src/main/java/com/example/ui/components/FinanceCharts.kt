@@ -51,7 +51,7 @@ fun MinimalDonutChart(
         label = "donut_reveal"
     )
     var selectedIdx by remember(items) { mutableStateOf<Int?>(null) }
-    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val trackColor = MaterialTheme.colorScheme.outline
     val topItems = items.take(5)
     val selectedItem = selectedIdx?.let { items.getOrNull(it) }
 

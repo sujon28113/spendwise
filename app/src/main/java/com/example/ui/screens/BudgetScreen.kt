@@ -182,7 +182,7 @@ fun BudgetScreen(
                     Spacer(Modifier.height(10.dp))
                     AnimatedProgressBar(
                         progress = tb.utilizationRatio,
-                        color = statusColor,
+                        color = semantic.positive,
                         heightDp = 8
                     )
                     Spacer(Modifier.height(14.dp))
@@ -309,7 +309,7 @@ fun BudgetScreen(
                     Spacer(Modifier.height(8.dp))
                     AnimatedProgressBar(
                         progress = item.utilizationRatio,
-                        color = color,
+                        color = semantic.positive,
                         heightDp = 6
                     )
                 }

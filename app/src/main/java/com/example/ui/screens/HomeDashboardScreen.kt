@@ -227,20 +227,14 @@ fun HomeDashboardScreen(
         item {
             val tb = snapshot.totalBudgetStatus
             val budgetBackground = DarkSurface
-            val budgetText = Color.White
-            val budgetMuted = Color(0xFFB3B3B8)
+            val budgetText = Color(0xFFF5F5F5)
+            val budgetMuted = Color(0xFF8E8E93)
             val progressTarget = (tb?.utilizationRatio ?: 0f).coerceIn(0f, 1f)
             val animatedProgress by animateFloatAsState(
                 targetValue = progressTarget,
                 animationSpec = tween(durationMillis = 480),
                 label = "featured_budget_progress"
             )
-            val barColor = when (tb?.alertLevel) {
-                BudgetAlertLevel.EXCEEDED, BudgetAlertLevel.WARNING_2 -> semantic.negative
-                BudgetAlertLevel.WARNING_1 -> semantic.warning
-                else -> semantic.positive
-            }
-
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -307,8 +301,8 @@ fun HomeDashboardScreen(
                                 .fillMaxWidth()
                                 .height(8.dp)
                                 .clip(CircleShape),
-                            color = barColor,
-                            trackColor = Color.White.copy(alpha = 0.16f)
+                            color = semantic.positive,
+                            trackColor = Color(0xFF2E2E2E)
                         )
                     }
                 }

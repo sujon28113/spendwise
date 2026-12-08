@@ -117,7 +117,7 @@ fun SpendWiseTheme(
             warning = WarningDark,
             warningContainer = WarningContainerDark,
             border = DarkBorder,
-            hairlineDivider = Color.White.copy(alpha = 0.06f),
+            hairlineDivider = DarkBorder.copy(alpha = 0.65f),
             mutedText = DarkOnSurfaceVariant,
             isDark = true
         )

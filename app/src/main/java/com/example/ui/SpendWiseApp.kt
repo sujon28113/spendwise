@@ -2,6 +2,7 @@ package com.example.ui
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -23,7 +24,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -37,6 +37,7 @@ import com.example.data.local.TransactionType
 import com.example.domain.CurrencyFormatter
 import com.example.ui.screens.*
 import com.example.ui.theme.LocalSpendWiseColors
+import com.example.ui.theme.SpendWiseDimens
 import com.example.ui.theme.SpendWiseTheme
 
 private enum class BottomTab(
@@ -67,7 +68,6 @@ fun SpendWiseApp(
             viewModel.clearBanner()
         }
     }
-
     var isUnlocked by remember { mutableStateOf(false) }
 
     SpendWiseTheme(themeMode = state.preferences.themeMode) {
@@ -231,7 +231,16 @@ fun SpendWiseApp(
                 Scaffold(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     containerColor = MaterialTheme.colorScheme.background,
-                    snackbarHost = { SnackbarHost(snackbarHostState) },
+                    snackbarHost = {
+                        SnackbarHost(snackbarHostState) { snackbarData ->
+                            Snackbar(
+                                snackbarData = snackbarData,
+                                shape = CircleShape,
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    },
                     contentWindowInsets = if (isPrimaryTab) {
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
                     } else {
@@ -250,10 +259,10 @@ fun SpendWiseApp(
                                 .widthIn(max = 840.dp)
                                 .align(Alignment.TopCenter)
                                 .fillMaxSize(),
-                            enterTransition = { fadeIn(animationSpec = tween(140)) },
-                            exitTransition = { fadeOut(animationSpec = tween(120)) },
-                            popEnterTransition = { fadeIn(animationSpec = tween(140)) },
-                            popExitTransition = { fadeOut(animationSpec = tween(120)) }
+                            enterTransition = { fadeIn(animationSpec = tween(200, easing = LinearOutSlowInEasing)) },
+                            exitTransition = { fadeOut(animationSpec = tween(180, easing = LinearOutSlowInEasing)) },
+                            popEnterTransition = { fadeIn(animationSpec = tween(200, easing = LinearOutSlowInEasing)) },
+                            popExitTransition = { fadeOut(animationSpec = tween(180, easing = LinearOutSlowInEasing)) }
                         ) {
                             composable(BottomTab.HOME.route) {
                                 HomeDashboardScreen(
@@ -495,7 +504,7 @@ private fun ObsidianBottomBar(
     modifier: Modifier = Modifier
 ) {
     val bg = MaterialTheme.colorScheme.background
-    val pillBg = MaterialTheme.colorScheme.surfaceVariant
+    val pillBg = MaterialTheme.colorScheme.surface
     val activeColor = MaterialTheme.colorScheme.onSurface
     val mutedColor = LocalSpendWiseColors.current.mutedText
     val fadeBrush = remember(bg) {
@@ -508,17 +517,16 @@ private fun ObsidianBottomBar(
         )
     }
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(SpendWiseDimens.BottomFadeHeight)
+            .background(fadeBrush)
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(22.dp)
-                .background(fadeBrush)
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(bg)
+                .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
@@ -541,7 +549,8 @@ private fun ObsidianBottomBar(
                                 onClick = { onSelect(tab) }
                             )
                             .testTag(tab.tag)
-                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                            .padding(horizontal = 4.dp, vertical = 8.dp)
+                            .heightIn(min = SpendWiseDimens.SelectedNavHeight),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(
@@ -556,7 +565,7 @@ private fun ObsidianBottomBar(
                             )
                             Text(
                                 text = tab.label,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                style = MaterialTheme.typography.labelSmall,
                                 color = if (selected) activeColor else mutedColor,
                                 maxLines = 1,
                                 softWrap = false,

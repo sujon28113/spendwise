@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.ui.components.CompactRowGroup
 import com.example.ui.theme.LocalSpendWiseColors
+import com.example.ui.theme.SpendWiseDimens
 
 object MoreRoutes {
     const val ANALYTICS = "analytics"
@@ -155,8 +156,8 @@ fun MoreHubScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 128.dp + navBottomInset),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        contentPadding = PaddingValues(start = SpendWiseDimens.ScreenMargin, end = SpendWiseDimens.ScreenMargin, top = SpendWiseDimens.Space16, bottom = 128.dp + navBottomInset),
+        verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space24)
     ) {
         item {
             Text("More", style = MaterialTheme.typography.headlineSmall)
@@ -203,27 +204,27 @@ private fun MoreGroupSection(
     onNavigate: (String) -> Unit
 ) {
     val semantic = LocalSpendWiseColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)) {
         Text(
             text = title,
             style = MaterialTheme.typography.labelMedium,
             color = semantic.mutedText,
-            modifier = Modifier.padding(horizontal = 4.dp)
+            modifier = Modifier.padding(horizontal = SpendWiseDimens.Space8)
         )
         CompactRowGroup {
-            items.forEachIndexed { idx, item ->
+            items.forEach { item ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 64.dp)
+                        .heightIn(min = SpendWiseDimens.CompactListRowHeight)
                         .testTag(item.tag)
                         .clickable { onNavigate(item.route) }
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                        .padding(horizontal = SpendWiseDimens.Space16, vertical = SpendWiseDimens.Space12),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(SpendWiseDimens.IconCircleSize)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
@@ -235,10 +236,10 @@ private fun MoreGroupSection(
                             modifier = Modifier.size(19.dp)
                         )
                     }
-                    Spacer(Modifier.width(14.dp))
+                    Spacer(Modifier.width(SpendWiseDimens.Space12))
                     Text(
                         item.title,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f)
                     )
                     Icon(
@@ -246,12 +247,6 @@ private fun MoreGroupSection(
                         contentDescription = null,
                         tint = semantic.mutedText,
                         modifier = Modifier.size(20.dp)
-                    )
-                }
-                if (idx < items.lastIndex) {
-                    HorizontalDivider(
-                        color = semantic.hairlineDivider,
-                        modifier = Modifier.padding(start = 70.dp, end = 18.dp)
                     )
                 }
             }

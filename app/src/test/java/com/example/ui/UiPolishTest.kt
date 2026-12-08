@@ -18,7 +18,17 @@ import com.example.ui.theme.DarkBackground
 import com.example.ui.theme.DarkPrimary
 import com.example.ui.theme.DarkSurface
 import com.example.ui.theme.DarkSurfaceVariant
+import com.example.ui.theme.AppHairline
+import com.example.ui.theme.AppGreen
+import com.example.ui.theme.AppRed
+import com.example.ui.theme.AppAmber
+import com.example.ui.theme.AppTrack
 import com.example.ui.theme.ChartPalette
+import com.example.ui.theme.GoalProgressViolet
+import com.example.ui.theme.HeroGradientBase
+import com.example.ui.theme.HeroGradientBlue
+import com.example.ui.theme.HeroGradientLime
+import com.example.ui.theme.HeroGradientMint
 import com.example.ui.theme.NegativeDark
 import com.example.ui.theme.PositiveDark
 import com.example.ui.theme.SpendWiseTheme
@@ -73,13 +83,23 @@ class UiPolishTest {
     }
 
     @Test
-    fun themeUsesMonochromeDarkPaletteAndMutedWarning() {
-        assertEquals(Color(0xFF141414), DarkBackground)
-        assertEquals(Color(0xFF1F1F1F), DarkSurface)
-        assertEquals(Color(0xFF262626), DarkSurfaceVariant)
+    fun themeUsesDarkNeutralSurfacesAndSemanticAccents() {
+        assertEquals(Color(0xFF181818), DarkBackground)
+        assertEquals(Color(0xFF262626), DarkSurface)
+        assertEquals(Color(0xFF141414), DarkSurfaceVariant)
         assertEquals(Color(0xFFF5F5F5), DarkPrimary)
-        assertEquals(Color(0xFFF5F5F5), PositiveDark)
-        assertEquals(Color(0xFFD68187), NegativeDark)
+        assertEquals(Color(0xFF3DD16F), PositiveDark)
+        assertEquals(Color(0xFFE5675B), NegativeDark)
+        assertEquals(Color(0xFFE6B450), AppAmber)
+        assertEquals(Color(0xFF343434), AppTrack)
+        assertEquals(Color(0xFF3DD16F), AppGreen)
+        assertEquals(Color(0xFFE5675B), AppRed)
+        assertEquals(Color.White.copy(alpha = 0.08f), AppHairline)
+        assertEquals(Color(0xFF5F5FB4), GoalProgressViolet)
+        assertEquals(Color(0xFFEBEBEB), HeroGradientBase)
+        assertEquals(Color(0xFFCDE6EA), HeroGradientBlue)
+        assertEquals(Color(0xFFA8E0CC), HeroGradientMint)
+        assertEquals(Color(0xFFD4E0BC), HeroGradientLime)
         assertEquals(
             listOf(
                 Color(0xFFF5F5F5),
@@ -89,7 +109,7 @@ class UiPolishTest {
                 Color(0xFF8E8E93),
                 Color(0xFF757575),
                 Color(0xFF616161),
-                Color(0xFF444444)
+                Color(0xFF343434)
             ),
             ChartPalette
         )

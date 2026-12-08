@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -30,8 +31,10 @@ import com.example.data.local.AccountType
 import com.example.data.local.BillType
 import com.example.data.preferences.CurrencyOption
 import com.example.domain.CurrencyFormatter
+import com.example.ui.theme.AppTrack
 import com.example.ui.theme.LocalSpendWiseColors
 import com.example.ui.theme.NotoSansBengaliFontFamily
+import com.example.ui.theme.SpendWiseDimens
 
 @Composable
 fun CleanCard(
@@ -39,7 +42,7 @@ fun CleanCard(
     onClick: (() -> Unit)? = null,
     shape: Shape = MaterialTheme.shapes.large,
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    contentPadding: PaddingValues = PaddingValues(18.dp),
+    contentPadding: PaddingValues = PaddingValues(SpendWiseDimens.Space16),
     content: @Composable ColumnScope.() -> Unit
 ) {
     if (onClick != null) {
@@ -87,16 +90,16 @@ fun ObsidianFilterPill(
     leadingIcon: ImageVector? = null,
     dotColor: Color? = null
 ) {
-    val container = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+    val container = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
     val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = container,
-        modifier = modifier.heightIn(min = 38.dp)
+        modifier = modifier.heightIn(min = SpendWiseDimens.FilterHeight)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = SpendWiseDimens.Space16, vertical = SpendWiseDimens.Space8),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
@@ -131,11 +134,11 @@ fun AnimatedProgressBar(
     progress: Float,
     color: Color,
     modifier: Modifier = Modifier,
-    heightDp: Int = 7
+    heightDp: Int = 8
 ) {
     val animated by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 480),
+        animationSpec = tween(durationMillis = 600, easing = LinearOutSlowInEasing),
         label = "progress_anim"
     )
     LinearProgressIndicator(
@@ -145,7 +148,7 @@ fun AnimatedProgressBar(
             .height(heightDp.dp)
             .clip(RoundedCornerShape((heightDp / 2f).dp)),
         color = color,
-        trackColor = MaterialTheme.colorScheme.outline
+        trackColor = AppTrack
     )
 }
 
@@ -279,14 +282,16 @@ fun SectionHeader(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = SpendWiseDimens.Space8),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground
+            color = LocalSpendWiseColors.current.mutedText
         )
         if (actionLabel != null && onAction != null) {
             TextButton(
@@ -321,7 +326,7 @@ fun EmptyStatePanel(
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(SpendWiseDimens.IconCircleSize)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
@@ -433,7 +438,7 @@ fun FormattedMarkdownText(
                 trimmed.startsWith("### ") -> {
                     Text(
                         text = parseInlineMarkdown(trimmed.removePrefix("### "), baseColor, semantic.positive, semantic.negative, MaterialTheme.colorScheme.surfaceVariant),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
                         color = baseColor,
                         modifier = Modifier.padding(top = 4.dp)
                     )
@@ -441,7 +446,7 @@ fun FormattedMarkdownText(
                 trimmed.startsWith("## ") -> {
                     Text(
                         text = parseInlineMarkdown(trimmed.removePrefix("## "), baseColor, semantic.positive, semantic.negative, MaterialTheme.colorScheme.surfaceVariant),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                         color = baseColor,
                         modifier = Modifier.padding(top = 6.dp)
                     )
@@ -449,7 +454,7 @@ fun FormattedMarkdownText(
                 trimmed.startsWith("# ") -> {
                     Text(
                         text = parseInlineMarkdown(trimmed.removePrefix("# "), baseColor, semantic.positive, semantic.negative, MaterialTheme.colorScheme.surfaceVariant),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, fontSize = 17.sp),
                         color = baseColor,
                         modifier = Modifier.padding(top = 6.dp)
                     )
@@ -462,7 +467,7 @@ fun FormattedMarkdownText(
                     ) {
                         Text(
                             text = "•",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                             color = semantic.mutedText,
                             modifier = Modifier.padding(end = 8.dp)
                         )
@@ -484,7 +489,7 @@ fun FormattedMarkdownText(
                     ) {
                         Text(
                             text = prefix,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                             color = semantic.mutedText,
                             modifier = Modifier.padding(end = 8.dp)
                         )
@@ -531,7 +536,7 @@ private fun parseInlineMarkdown(
         when {
             token.startsWith("**") && token.endsWith("**") && token.length > 4 -> {
                 val inner = token.substring(2, token.length - 2)
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = baseColor)) {
+                withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = baseColor)) {
                     append(parseInlineMarkdown(inner, baseColor, positiveColor, negativeColor, codeBg))
                 }
             }
@@ -546,12 +551,12 @@ private fun parseInlineMarkdown(
                 }
             }
             token.startsWith("+") -> {
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = positiveColor)) {
+                withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = positiveColor)) {
                     append(token)
                 }
             }
             token.startsWith("-") -> {
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = negativeColor)) {
+                withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = negativeColor)) {
                     append(token)
                 }
             }
@@ -572,19 +577,21 @@ private fun parseInlineMarkdown(
 fun CategoryIconBadge(
     iconKey: String,
     colorIndex: Int = 0,
-    sizeDp: Int = 40
+    sizeDp: Int = 40,
+    iconTint: Color = MaterialTheme.colorScheme.onSurface,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant
 ) {
     Box(
         modifier = Modifier
             .size(sizeDp.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(containerColor),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = categoryIconForKey(iconKey),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = iconTint,
             modifier = Modifier.size((sizeDp * 0.50f).dp)
         )
     }

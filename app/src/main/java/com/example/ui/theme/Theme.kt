@@ -14,6 +14,31 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.data.preferences.ThemeMode
 
+object SpendWiseDimens {
+    val Space4 = 4.dp
+    val Space8 = 8.dp
+    val Space12 = 12.dp
+    val Space16 = 16.dp
+    val Space20 = 20.dp
+    val Space24 = 24.dp
+    val Space32 = 32.dp
+    val Space40 = 40.dp
+    val ScreenMargin = 24.dp
+    val CardRadius = 24.dp
+    val SheetTopRadius = 28.dp
+    val ButtonHeight = 56.dp
+    val CompactButtonHeight = 48.dp
+    val FilterHeight = 40.dp
+    val SearchHeight = 52.dp
+    val IconCircleSize = 40.dp
+    val HeaderCircleSize = 48.dp
+    val ProgressHeight = 8.dp
+    val ListRowHeight = 76.dp
+    val CompactListRowHeight = 64.dp
+    val SelectedNavHeight = 64.dp
+    val BottomFadeHeight = 120.dp
+}
+
 @Immutable
 data class SpendWiseColors(
     val positive: Color,
@@ -39,7 +64,7 @@ val LocalSpendWiseColors = staticCompositionLocalOf {
         warning = WarningLight,
         warningContainer = WarningContainerLight,
         border = LightBorder,
-        hairlineDivider = LightBorder.copy(alpha = 0.65f),
+        hairlineDivider = AppHairline,
         mutedText = LightOnSurfaceVariant,
         isDark = false
     )
@@ -88,10 +113,10 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 val SpendWiseShapes = Shapes(
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(22.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(24.dp)
+    small = RoundedCornerShape(SpendWiseDimens.Space12),
+    medium = RoundedCornerShape(SpendWiseDimens.Space24),
+    large = RoundedCornerShape(SpendWiseDimens.CardRadius),
+    extraLarge = RoundedCornerShape(SpendWiseDimens.SheetTopRadius)
 )
 
 @Composable
@@ -117,7 +142,7 @@ fun SpendWiseTheme(
             warning = WarningDark,
             warningContainer = WarningContainerDark,
             border = DarkBorder,
-            hairlineDivider = DarkBorder.copy(alpha = 0.65f),
+            hairlineDivider = AppHairline,
             mutedText = DarkOnSurfaceVariant,
             isDark = true
         )
@@ -131,7 +156,7 @@ fun SpendWiseTheme(
             warning = WarningLight,
             warningContainer = WarningContainerLight,
             border = LightBorder,
-            hairlineDivider = LightBorder.copy(alpha = 0.65f),
+            hairlineDivider = AppHairline,
             mutedText = LightOnSurfaceVariant,
             isDark = false
         )

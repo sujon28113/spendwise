@@ -2,59 +2,77 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Monochrome palette — shared by both theme modes
-val LightBackground = Color(0xFF141414)
-val LightSurface = Color(0xFF1F1F1F)
-val LightSurfaceVariant = Color(0xFF262626)
+// Shared design tokens
+val AppBackground = Color(0xFF181818)
+val AppSurface = Color(0xFF262626)
+val AppInset = Color(0xFF141414)
+val AppTrack = Color(0xFF343434)
+val PeriodSelected = Color(0xFF2E2E2E)
+val AppHairline = Color.White.copy(alpha = 0.08f)
+val AppText = Color(0xFFF5F5F5)
+val AppSecondaryText = Color(0xFF8E8E93)
+val AppGreen = Color(0xFF3DD16F)
+val AppAmber = Color(0xFFE6B450)
+val AppRed = Color(0xFFE5675B)
+val AppViolet = Color(0xFF7C6CF0)
+val GoalProgressViolet = Color(0xFF5F5FB4)
+val HeroGradientBase = Color(0xFFEBEBEB)
+val HeroGradientBlue = Color(0xFFCDE6EA)
+val HeroGradientMint = Color(0xFFA8E0CC)
+val HeroGradientLime = Color(0xFFD4E0BC)
+
+val LightBackground = AppBackground
+val LightSurface = AppSurface
+val LightSurfaceVariant = AppInset
 val LightPrimary = Color(0xFFF5F5F5)
 val LightOnPrimary = Color(0xFF141414)
 val LightSecondary = Color(0xFF8E8E93)
 val LightOnSurface = Color(0xFFF5F5F5)
 val LightOnSurfaceVariant = Color(0xFF8E8E93)
-val LightBorder = Color(0xFF2E2E2E)
+val LightBorder = AppHairline
 
-val DarkBackground = Color(0xFF141414)
-val DarkSurface = Color(0xFF1F1F1F)
-val DarkSurfaceVariant = Color(0xFF262626)
-val DarkPrimary = Color(0xFFF5F5F5)
+val DarkBackground = AppBackground
+val DarkSurface = AppSurface
+val DarkSurfaceVariant = AppInset
+val DarkPrimary = AppText
 val DarkOnPrimary = Color(0xFF141414)
-val DarkPrimaryContainer = Color(0xFF262626)
-val DarkOnPrimaryContainer = Color(0xFFF5F5F5)
-val DarkSecondary = Color(0xFF8E8E93)
-val DarkOnSurface = Color(0xFFF5F5F5)
-val DarkOnSurfaceVariant = Color(0xFF8E8E93)
-val DarkBorder = Color(0xFF2E2E2E)
+val DarkPrimaryContainer = AppSurface
+val DarkOnPrimaryContainer = AppText
+val DarkSecondary = AppSecondaryText
+val DarkOnSurface = AppText
+val DarkOnSurfaceVariant = AppSecondaryText
+val DarkBorder = AppHairline
 
-val FeaturedMintStart = Color(0xFF262626)
-val FeaturedNeutralMid = Color(0xFF222222)
-val FeaturedLavenderEnd = Color(0xFF1F1F1F)
+val FeaturedMintStart = HeroGradientBlue
+val FeaturedNeutralMid = HeroGradientMint
+val FeaturedLavenderEnd = HeroGradientLime
 
-val PositiveLight = Color(0xFFF5F5F5)
-val PositiveContainerLight = Color(0xFF262626)
-val NegativeLight = Color(0xFFD68187)
-val NegativeContainerLight = Color(0xFF3A2426)
-val WarningLight = Color(0xFFD68187)
-val WarningContainerLight = Color(0xFF3A2426)
+val PositiveLight = AppGreen
+val PositiveContainerLight = AppInset
+val NegativeLight = AppRed
+val NegativeContainerLight = AppInset
+val WarningLight = AppAmber
+val WarningContainerLight = AppInset
 
-val PositiveDark = Color(0xFFF5F5F5)
-val PositiveDeepDark = Color(0xFFBDBDBD)
-val PositiveContainerDark = Color(0xFF262626)
-val NegativeDark = Color(0xFFD68187)
-val NegativeContainerDark = Color(0xFF3A2426)
-val WarningDark = Color(0xFFD68187)
-val WarningContainerDark = Color(0xFF3A2426)
+val PositiveDark = AppGreen
+val PositiveDeepDark = AppGreen
+val PositiveContainerDark = AppInset
+val NegativeDark = AppRed
+val NegativeContainerDark = AppInset
+val WarningDark = AppAmber
+val WarningContainerDark = AppInset
 
-val WalletCashColor = Color(0xFFF5F5F5)
-val WalletBkashColor = Color(0xFFBDBDBD)
-val WalletNagadColor = Color(0xFF8E8E93)
+val WalletCashColor = AppText
+val WalletBkashColor = AppSecondaryText
+val WalletNagadColor = AppSecondaryText
 
 val ChartPalette = listOf(
-    Color(0xFFF5F5F5),
+    AppText,
     Color(0xFFD0D0D0),
     Color(0xFFBDBDBD),
     Color(0xFF9E9E9E),
-    Color(0xFF8E8E93),
+    AppSecondaryText,
     Color(0xFF757575),
     Color(0xFF616161),
-    Color(0xFF444444)
+    AppTrack
 )

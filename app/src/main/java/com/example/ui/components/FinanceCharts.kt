@@ -34,6 +34,8 @@ import com.example.domain.CurrencyFormatter
 import com.example.domain.MonthlyPoint
 import com.example.ui.theme.ChartPalette
 import com.example.ui.theme.LocalSpendWiseColors
+import com.example.ui.theme.AppInset
+import com.example.ui.theme.AppTrack
 import kotlin.math.max
 
 @Composable
@@ -232,8 +234,8 @@ fun IncomeExpenseComparisonBars(
                 drawRoundRect(
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            Color(0xFF52525B).copy(alpha = alpha),
-                            Color(0xFF27272A).copy(alpha = alpha)
+                            AppTrack.copy(alpha = alpha),
+                            AppInset.copy(alpha = alpha)
                         ),
                         startY = expTop,
                         endY = size.height

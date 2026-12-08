@@ -27,7 +27,13 @@ import com.example.domain.CurrencyFormatter
 import com.example.domain.FinanceCalculator
 import com.example.ui.SpendWiseUiState
 import com.example.ui.components.*
+import com.example.ui.theme.AppInset
+import com.example.ui.theme.AppText
+import com.example.ui.theme.AppViolet
+import com.example.ui.theme.GoalProgressViolet
 import com.example.ui.theme.LocalSpendWiseColors
+import com.example.ui.theme.SpendWiseDimens
+import com.example.ui.theme.SpendWiseGoalSummaryStyle
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -122,8 +128,8 @@ fun GoalsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 128.dp + navBottomInset),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        contentPadding = PaddingValues(start = SpendWiseDimens.ScreenMargin, end = SpendWiseDimens.ScreenMargin, top = SpendWiseDimens.Space16, bottom = 128.dp + navBottomInset),
+        verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)
     ) {
         item {
             Row(
@@ -138,7 +144,7 @@ fun GoalsScreen(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surface,
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(SpendWiseDimens.HeaderCircleSize)
                             .testTag("goal_calculator_button")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -157,8 +163,10 @@ fun GoalsScreen(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        modifier = Modifier.testTag("add_goal_button")
+                        contentPadding = PaddingValues(horizontal = SpendWiseDimens.Space16, vertical = SpendWiseDimens.Space12),
+                        modifier = Modifier
+                            .height(SpendWiseDimens.CompactButtonHeight)
+                            .testTag("add_goal_button")
                     ) {
                         Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
@@ -207,8 +215,8 @@ fun GoalsScreen(
                             StyledCurrencyText(
                                 formatted = CurrencyFormatter.format(totalSaved, currency, hide = hide),
                                 currencySymbol = currency.symbol,
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = semantic.positive
+                                style = SpendWiseGoalSummaryStyle,
+                                color = AppText
                             )
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -254,7 +262,13 @@ fun GoalsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        CategoryIconBadge(iconKey = goal.iconKey, colorIndex = if (goal.isCompleted) 0 else 1, sizeDp = 40)
+                        CategoryIconBadge(
+                            iconKey = goal.iconKey,
+                            colorIndex = if (goal.isCompleted) 0 else 1,
+                            sizeDp = SpendWiseDimens.IconCircleSize.value.toInt(),
+                            iconTint = AppViolet,
+                            containerColor = AppInset
+                        )
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -286,8 +300,8 @@ fun GoalsScreen(
                     Spacer(Modifier.height(12.dp))
                     AnimatedProgressBar(
                         progress = ratio,
-                        color = semantic.positive,
-                        heightDp = 8
+                        color = GoalProgressViolet,
+                        heightDp = SpendWiseDimens.ProgressHeight.value.toInt()
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -295,7 +309,7 @@ fun GoalsScreen(
                             formatted = "${CurrencyFormatter.format(goal.savedAmount, currency, hide = hide)} saved",
                             currencySymbol = currency.symbol,
                             style = MaterialTheme.typography.labelMedium,
-                            color = semantic.positive
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         StyledCurrencyText(
                             formatted = if (goal.isCompleted) "Completed" else "${CurrencyFormatter.format(remaining, currency, hide = hide)} left",
@@ -319,10 +333,10 @@ fun GoalsScreen(
                         }
                     }
                     Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)) {
                         Button(
                             onClick = { moveGoal = goal to true },
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).height(SpendWiseDimens.CompactButtonHeight),
                             shape = CircleShape,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                             colors = ButtonDefaults.buttonColors(
@@ -335,15 +349,16 @@ fun GoalsScreen(
                         Button(
                             onClick = { moveGoal = goal to false },
                             enabled = goal.savedAmount > 0,
-                            modifier = Modifier.weight(1f).height(38.dp),
+                            modifier = Modifier.weight(1f).height(SpendWiseDimens.CompactButtonHeight),
                             shape = CircleShape,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                containerColor = MaterialTheme.colorScheme.surface,
                                 contentColor = MaterialTheme.colorScheme.onSurface,
-                                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                disabledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.45f),
                                 disabledContentColor = semantic.mutedText
-                            )
+                            ),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, semantic.hairlineDivider)
                         ) {
                             Text("Withdraw", style = MaterialTheme.typography.labelLarge)
                         }
@@ -619,9 +634,10 @@ private fun GoalHistorySheet(
                     modifier = Modifier.weight(1f).height(46.dp),
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, semantic.hairlineDivider)
                 ) {
                     Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(6.dp))
@@ -673,7 +689,7 @@ private fun GoalHistorySheet(
                             Text(
                                 text = (if (isDeposit) "+" else "-") + CurrencyFormatter.format(tx.amount, currency, hide = hide),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = if (isDeposit) semantic.positive else semantic.negative
+                                color = if (isDeposit) semantic.positive else AppText
                             )
                         }
                         if (idx < transactions.take(15).lastIndex) {

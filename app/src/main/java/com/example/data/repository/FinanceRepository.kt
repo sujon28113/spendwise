@@ -337,20 +337,22 @@ class FinanceRepository(private val db: SpendWiseDatabase) {
     }
 
     suspend fun getSnapshotData(): DatabaseSnapshot {
-        return DatabaseSnapshot(
-            accounts = accountDao.getAllAccountsOnce(),
-            categories = categoryDao.getAllOnce(),
-            transactions = transactionDao.getAllOnce(),
-            budgets = budgetDao.getAllOnce(),
-            goals = goalDao.getAllOnce(),
-            recurring = recurringDao.getAllOnce(),
-            bills = billDao.getAllOnce(),
-            netWorthItems = netWorthItemDao.getAllOnce(),
-            netWorthSnapshots = netWorthSnapshotDao.getAllOnce(),
-            debtPeople = debtPersonDao.getAllOnce(),
-            debts = debtDao.getAllOnce(),
-            debtPayments = debtPaymentDao.getAllOnce()
-        )
+        return db.withTransaction {
+            DatabaseSnapshot(
+                accounts = accountDao.getAllAccountsOnce(),
+                categories = categoryDao.getAllOnce(),
+                transactions = transactionDao.getAllOnce(),
+                budgets = budgetDao.getAllOnce(),
+                goals = goalDao.getAllOnce(),
+                recurring = recurringDao.getAllOnce(),
+                bills = billDao.getAllOnce(),
+                netWorthItems = netWorthItemDao.getAllOnce(),
+                netWorthSnapshots = netWorthSnapshotDao.getAllOnce(),
+                debtPeople = debtPersonDao.getAllOnce(),
+                debts = debtDao.getAllOnce(),
+                debtPayments = debtPaymentDao.getAllOnce()
+            )
+        }
     }
 
     suspend fun restoreSnapshot(snapshot: DatabaseSnapshot) {

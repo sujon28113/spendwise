@@ -315,7 +315,7 @@ object ExportAndBackupService {
         return deserializeSnapshot(jsonText)
     }
 
-    private fun serializeSnapshot(s: DatabaseSnapshot): String {
+    fun serializeSnapshot(s: DatabaseSnapshot): String {
         val root = JSONObject()
         root.put("version", 3)
         root.put("exportedAt", System.currentTimeMillis())
@@ -438,7 +438,7 @@ object ExportAndBackupService {
         return root.toString(2)
     }
 
-    private fun deserializeSnapshot(jsonText: String): DatabaseSnapshot {
+    fun deserializeSnapshot(jsonText: String): DatabaseSnapshot {
         val root = JSONObject(jsonText)
         val accounts = (0 until root.getJSONArray("accounts").length()).map { i ->
             val o = root.getJSONArray("accounts").getJSONObject(i)

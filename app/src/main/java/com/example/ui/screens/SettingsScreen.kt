@@ -1,12 +1,21 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.app.Activity
+import android.app.TimePickerDialog
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.net.Uri
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,11 +31,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import com.google.android.gms.auth.api.identity.Identity
 import com.example.data.preferences.CurrencyOption
 import com.example.data.preferences.ThemeMode
+import com.example.domain.DriveBackupSettings
+import com.example.domain.GoogleDriveBackup
+import com.example.domain.RemoteBackup
 import com.example.ui.SpendWiseUiState
 import com.example.ui.components.CompactRowGroup
 import com.example.ui.theme.LocalSpendWiseColors
+
+private fun formatBackupSize(bytes: Long): String = when {
+    bytes >= 1024L * 1024L -> String.format(java.util.Locale.getDefault(), "%.1f MB", bytes / (1024.0 * 1024.0))
+    bytes >= 1024L -> String.format(java.util.Locale.getDefault(), "%.0f KB", bytes / 1024.0)
+    else -> "$bytes B"
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,6 +64,14 @@ fun SettingsScreen(
     onSetPin: (String) -> Unit,
     onExportBackup: (Context, Uri, String?) -> Unit,
     onImportBackup: (Context, Uri, String?) -> Unit,
+    onDriveConnected: (String?) -> Unit,
+    onDriveAuthFailure: (String) -> Unit,
+    onDriveDisconnected: () -> Unit,
+    onDriveSettings: (Boolean, Int, Int, Boolean) -> Unit,
+    onDriveBackupNow: () -> Unit,
+    onLoadDriveBackups: () -> Unit,
+    onRestoreDriveBackup: (RemoteBackup) -> Unit,
+    onRetryDriveBackup: () -> Unit,
     onLoadSampleData: () -> Unit,
     onResetAll: () -> Unit
 ) {
@@ -63,6 +92,34 @@ fun SettingsScreen(
     var showRestorePassphraseDialog by remember { mutableStateOf<Uri?>(null) }
     var pendingBackupPassphrase by remember { mutableStateOf<String?>(null) }
     var showResetConfirm by remember { mutableStateOf(false) }
+    var pendingLocalRestore by remember { mutableStateOf<Pair<Uri, String?>?>(null) }
+    var showDriveBackups by remember { mutableStateOf(false) }
+    var pendingDriveRestore by remember { mutableStateOf<RemoteBackup?>(null) }
+
+    val driveAuthorizationLauncher = rememberLauncherForActivityResult(
+        StartIntentSenderForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            runCatching {
+                Identity.getAuthorizationClient(context)
+                    .getAuthorizationResultFromIntent(result.data)
+            }.onSuccess { authorization ->
+                onDriveConnected(
+                    authorization.googleSignInAccount?.email
+                        ?: authorization.googleSignInAccount?.account?.name
+                )
+            }
+
+        }
+    }
+
+    val backupNotificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        if (state.driveBackup.accountEmail != null) {
+            onDriveSettings(true, state.driveBackup.hour, state.driveBackup.minute, state.driveBackup.wifiOnly)
+        }
+    }
 
     val backupExportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -158,11 +215,77 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    onImportBackup(context, uri, pass.takeIf { it.isNotBlank() })
+                    pendingLocalRestore = uri to pass.takeIf { it.isNotBlank() }
                     showRestorePassphraseDialog = null
-                }) { Text("Restore") }
+                }) { Text("Continue") }
             },
             dismissButton = { TextButton(onClick = { showRestorePassphraseDialog = null }) { Text("Cancel") } }
+        )
+    }
+
+    if (pendingLocalRestore != null) {
+        AlertDialog(
+            onDismissRequest = { pendingLocalRestore = null },
+            title = { Text("Replace current data?") },
+            text = { Text("SpendWise will first save a local safety copy, then replace your current data with this backup.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingLocalRestore?.let { (uri, pass) -> onImportBackup(context, uri, pass) }
+                    pendingLocalRestore = null
+                }) { Text("Save copy and restore") }
+            },
+            dismissButton = { TextButton(onClick = { pendingLocalRestore = null }) { Text("Cancel") } }
+        )
+    }
+
+    if (showDriveBackups) {
+        AlertDialog(
+            onDismissRequest = { showDriveBackups = false },
+            title = { Text("Google Drive backups") },
+            text = {
+                if (state.remoteBackups.isEmpty()) {
+                    Text("No backups found. Check your connection and try again.")
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                        items(state.remoteBackups) { backup ->
+                            TextButton(
+                                onClick = {
+                                    pendingDriveRestore = backup
+                                    showDriveBackups = false
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Text(backup.name, style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        "${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(backup.modifiedTime))} · ${formatBackupSize(backup.size)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = semantic.mutedText
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showDriveBackups = false }) { Text("Close") } }
+        )
+    }
+
+    if (pendingDriveRestore != null) {
+        AlertDialog(
+            onDismissRequest = { pendingDriveRestore = null },
+            title = { Text("Replace current data?") },
+            text = {
+                Text("Restoring ${pendingDriveRestore!!.name} replaces current data. A local safety copy will be saved first.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDriveRestore?.let(onRestoreDriveBackup)
+                    pendingDriveRestore = null
+                }) { Text("Save copy and restore") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDriveRestore = null }) { Text("Cancel") } }
         )
     }
 
@@ -311,6 +434,163 @@ fun SettingsScreen(
                     Text("Backup, Restore & Data", style = MaterialTheme.typography.labelMedium, color = semantic.mutedText)
                     CompactRowGroup {
                         Column(modifier = Modifier.padding(14.dp)) {
+                            Text("Google Drive backup", style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.height(8.dp))
+                            if (state.driveBackup.accountEmail == null) {
+                                Button(
+                                    onClick = {
+                                        val activity = context as? Activity ?: return@Button
+                                        Identity.getAuthorizationClient(activity)
+                                            .authorize(GoogleDriveBackup.authorizationRequest())
+                                            .addOnSuccessListener { authorization ->
+                                                if (authorization.hasResolution()) {
+                                                    authorization.pendingIntent?.let { pendingIntent ->
+                                                        driveAuthorizationLauncher.launch(
+                                                            IntentSenderRequest.Builder(pendingIntent.intentSender).build()
+                                                        )
+                                                    }
+                                                } else {
+                                                    onDriveConnected(
+                                                        authorization.googleSignInAccount?.email
+                                                            ?: authorization.googleSignInAccount?.account?.name
+                                                    )
+                                                }
+                                            }
+                                            .addOnFailureListener {
+                                                onDriveAuthFailure("Google authorization failed")
+                                            }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text("Connect Google account")
+                                }
+                            } else {
+                                Text(
+                                    state.driveBackup.accountEmail.orEmpty(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = semantic.mutedText
+                                )
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Automatic nightly backup", style = MaterialTheme.typography.titleSmall)
+                                }
+                                Switch(
+                                    checked = state.driveBackup.automaticEnabled,
+                                    enabled = state.driveBackup.accountEmail != null,
+                                    onCheckedChange = { enabled ->
+                                        if (!enabled) {
+                                            onDriveSettings(false, state.driveBackup.hour, state.driveBackup.minute, state.driveBackup.wifiOnly)
+                                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                                        ) {
+                                            backupNotificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        } else {
+                                            onDriveSettings(true, state.driveBackup.hour, state.driveBackup.minute, state.driveBackup.wifiOnly)
+                                        }
+                                    }
+                                )
+                            }
+                            TextButton(
+                                enabled = state.driveBackup.accountEmail != null,
+                                onClick = {
+                                    TimePickerDialog(
+                                        context,
+                                        { _, hour, minute ->
+                                            onDriveSettings(
+                                                state.driveBackup.automaticEnabled,
+                                                hour,
+                                                minute,
+                                                state.driveBackup.wifiOnly
+                                            )
+                                        },
+                                        state.driveBackup.hour,
+                                        state.driveBackup.minute,
+                                        false
+                                    ).show()
+                                },
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                Text(
+                                    "Backup time · ${String.format(java.util.Locale.getDefault(), "%d:%02d %s", ((state.driveBackup.hour + 11) % 12) + 1, state.driveBackup.minute, if (state.driveBackup.hour < 12) "AM" else "PM")}"
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Wi-Fi only", style = MaterialTheme.typography.titleSmall)
+                                Switch(
+                                    checked = state.driveBackup.wifiOnly,
+                                    enabled = state.driveBackup.accountEmail != null,
+                                    onCheckedChange = {
+                                        onDriveSettings(
+                                            state.driveBackup.automaticEnabled,
+                                            state.driveBackup.hour,
+                                            state.driveBackup.minute,
+                                            it
+                                        )
+                                    }
+                                )
+                            }
+                            val lastBackupText = state.driveBackup.lastSuccess?.let { timestamp ->
+                                val date = java.util.Date(timestamp)
+                                val today = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date())
+                                val savedDay = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(date)
+                                val time = java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(date)
+                                val day = if (today == savedDay) "Today" else
+                                    java.text.SimpleDateFormat("MMM d", java.util.Locale.getDefault()).format(date)
+                                "Last backup: $day, $time · ${formatBackupSize(state.driveBackup.lastSize ?: 0L)}"
+                            }
+                            if (state.driveBackup.failure != null) {
+                                Text(
+                                    "Last backup failed: ${state.driveBackup.failure}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = semantic.negative
+                                )
+                                TextButton(onClick = onRetryDriveBackup, contentPadding = PaddingValues(0.dp)) {
+                                    Text("Retry")
+                                }
+                            } else {
+                                Text(
+                                    lastBackupText ?: "No Google Drive backup yet",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = semantic.mutedText
+                                )
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Button(
+                                enabled = state.driveBackup.accountEmail != null,
+                                onClick = onDriveBackupNow,
+                                modifier = Modifier.fillMaxWidth().height(56.dp),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("Back up now")
+                            }
+                            OutlinedButton(
+                                enabled = state.driveBackup.accountEmail != null,
+                                onClick = {
+                                    onLoadDriveBackups()
+                                    showDriveBackups = true
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("Restore from Google Drive")
+                            }
+                            if (state.driveBackup.accountEmail != null) {
+                                TextButton(onClick = onDriveDisconnected, contentPadding = PaddingValues(0.dp)) {
+                                    Text("Disconnect")
+                                }
+                            }
+                            HorizontalDivider(color = semantic.border, modifier = Modifier.padding(vertical = 10.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Button(
                                     onClick = { showBackupPassphraseDialog = true },

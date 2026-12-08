@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import kotlin.math.abs
 
 data class AiChatMessage(
@@ -91,7 +92,9 @@ data class SpendWiseUiState(
     val aiMessages: List<AiChatMessage> = emptyList(),
     val isAiThinking: Boolean = false,
     val statusBanner: String? = null,
-    val goalCompletedBanner: String? = null
+    val goalCompletedBanner: String? = null,
+    val driveBackup: DriveBackupSettings = DriveBackupSettings(),
+    val remoteBackups: List<RemoteBackup> = emptyList()
 )
 
 class SpendWiseViewModel(application: Application) : AndroidViewModel(application) {
@@ -105,6 +108,13 @@ class SpendWiseViewModel(application: Application) : AndroidViewModel(applicatio
     private val aiThinkingFlow = MutableStateFlow(false)
     private val statusBannerFlow = MutableStateFlow<String?>(null)
     private val goalCompletedBannerFlow = MutableStateFlow<String?>(null)
+    private val driveBackupFlow = MutableStateFlow(GoogleDriveBackup.settings(application))
+    private val remoteBackupsFlow = MutableStateFlow<List<RemoteBackup>>(emptyList())
+    private val driveBackupPrefs = application.getSharedPreferences("google_drive_backup", Context.MODE_PRIVATE)
+    private val driveBackupPrefsListener =
+        android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            driveBackupFlow.value = GoogleDriveBackup.settings(application)
+        }
 
     private data class CoreBundle(
         val prefs: UserPreferences,
@@ -171,7 +181,7 @@ class SpendWiseViewModel(application: Application) : AndroidViewModel(applicatio
         )
     }
 
-    val uiState: StateFlow<SpendWiseUiState> = combine(
+    private val baseUiState: StateFlow<SpendWiseUiState> = combine(
         coreFlow,
         aiMessagesFlow,
         aiThinkingFlow,
@@ -219,7 +229,21 @@ class SpendWiseViewModel(application: Application) : AndroidViewModel(applicatio
         initialValue = SpendWiseUiState()
     )
 
+    val uiState: StateFlow<SpendWiseUiState> = combine(
+        baseUiState,
+        driveBackupFlow,
+        remoteBackupsFlow
+    ) { state, driveBackup, remoteBackups ->
+        state.copy(driveBackup = driveBackup, remoteBackups = remoteBackups)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = SpendWiseUiState(driveBackup = driveBackupFlow.value)
+    )
+
     init {
+        driveBackupPrefs.registerOnSharedPreferenceChangeListener(driveBackupPrefsListener)
+        GoogleDriveBackup.runCatchUpIfNeeded(application)
         viewModelScope.launch {
             repository.initializeDatabase()
         }
@@ -820,12 +844,93 @@ class SpendWiseViewModel(application: Application) : AndroidViewModel(applicatio
                 val restored = withContext(Dispatchers.IO) {
                     ExportAndBackupService.importJsonBackup(context, uri, passphrase)
                 }
-                repository.restoreSnapshot(restored)
+                val current = withContext(Dispatchers.IO) { repository.getSnapshotData() }
+                BackupRestoreSafety.restoreAfterConfirmation(
+                    confirmed = true,
+                    current = current,
+                    replacement = restored,
+                    safetyCopy = safetyCopyFile("manual")
+                ) { repository.restoreSnapshot(it) }
                 statusBannerFlow.value = "Backup restored (${restored.transactions.size} transactions)."
             } catch (e: Exception) {
                 statusBannerFlow.value = "Restore failed: ${e.message}"
             }
         }
+    }
+
+    fun connectGoogleDrive(email: String?) {
+        GoogleDriveBackup.connected(getApplication(), email)
+        GoogleDriveBackup.schedule(getApplication())
+        statusBannerFlow.value = "Google Drive connected."
+    }
+
+    fun googleDriveAuthorizationFailed(message: String) {
+        GoogleDriveBackup.recordInteractiveFailure(getApplication(), message)
+    }
+
+    fun disconnectGoogleDrive() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching { GoogleDriveBackup.revokeAccess(getApplication()) }
+                GoogleDriveBackup.disconnect(getApplication())
+            }
+            remoteBackupsFlow.value = emptyList()
+            statusBannerFlow.value = "Google Drive disconnected."
+        }
+    }
+
+    fun setGoogleDriveBackupSettings(automatic: Boolean, hour: Int, minute: Int, wifiOnly: Boolean) {
+        GoogleDriveBackup.updateSettings(getApplication(), automatic, hour, minute, wifiOnly)
+    }
+
+    fun backupToGoogleDriveNow() {
+        GoogleDriveBackup.runNow(getApplication())
+        statusBannerFlow.value = "Google Drive backup started."
+    }
+
+    fun retryGoogleDriveBackup() = backupToGoogleDriveNow()
+
+    fun loadGoogleDriveBackups() {
+        viewModelScope.launch {
+            try {
+                remoteBackupsFlow.value = withContext(Dispatchers.IO) {
+                    GoogleDriveBackup.listBackups(getApplication())
+                }
+            } catch (e: Exception) {
+                statusBannerFlow.value = if (e is ReconnectRequiredException) {
+                    "Reconnect needed"
+                } else {
+                    "Could not load Google Drive backups: ${e.message}"
+                }
+            }
+        }
+    }
+
+    fun restoreGoogleDriveBackup(backup: RemoteBackup) {
+        viewModelScope.launch {
+            try {
+                val restored = withContext(Dispatchers.IO) {
+                    ExportAndBackupService.deserializeSnapshot(
+                        GoogleDriveBackup.restore(getApplication(), backup.id)
+                    )
+                }
+                val current = withContext(Dispatchers.IO) { repository.getSnapshotData() }
+                BackupRestoreSafety.restoreAfterConfirmation(
+                    confirmed = true,
+                    current = current,
+                    replacement = restored,
+                    safetyCopy = safetyCopyFile("drive")
+                ) { repository.restoreSnapshot(it) }
+                statusBannerFlow.value = "Google Drive backup restored (${restored.transactions.size} transactions)."
+            } catch (e: Exception) {
+                statusBannerFlow.value = "Restore failed: ${e.message}"
+            }
+        }
+    }
+
+    private fun safetyCopyFile(kind: String): File {
+        val copies = File(getApplication<Application>().filesDir, "restore-safety-copies")
+        return File(copies, "SpendWise_${kind}_before_restore_${System.currentTimeMillis()}.json")
     }
 
     // --- Settings ---
@@ -849,5 +954,10 @@ class SpendWiseViewModel(application: Application) : AndroidViewModel(applicatio
             aiMessagesFlow.value = emptyList()
             statusBannerFlow.value = "All financial data reset."
         }
+    }
+
+    override fun onCleared() {
+        driveBackupPrefs.unregisterOnSharedPreferenceChangeListener(driveBackupPrefsListener)
+        super.onCleared()
     }
 }

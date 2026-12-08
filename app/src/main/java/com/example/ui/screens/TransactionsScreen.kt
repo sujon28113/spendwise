@@ -204,14 +204,7 @@ fun TransactionsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text("Transactions", style = MaterialTheme.typography.headlineSmall)
-                    Text(
-                        text = "${filtered.size} entries",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = semantic.mutedText
-                    )
-                }
+                Text("Transactions", style = MaterialTheme.typography.headlineSmall)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (hasFilters) {
                         TextButton(onClick = {

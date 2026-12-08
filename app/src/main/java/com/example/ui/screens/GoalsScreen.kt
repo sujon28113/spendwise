@@ -131,14 +131,7 @@ fun GoalsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text("Savings Goals", style = MaterialTheme.typography.headlineSmall)
-                    Text(
-                        text = "${state.goals.size} active goals",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = semantic.mutedText
-                    )
-                }
+                Text("Savings Goals", style = MaterialTheme.typography.headlineSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(
                         onClick = { showCalculator = true },

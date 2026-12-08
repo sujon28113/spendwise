@@ -33,7 +33,6 @@ fun OnboardingScreen(
     onStartFresh: () -> Unit,
     onStartWithSampleData: () -> Unit
 ) {
-    val semantic = LocalSpendWiseColors.current
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
@@ -67,30 +66,21 @@ fun OnboardingScreen(
                     style = MaterialTheme.typography.displaySmall,
                     color = MaterialTheme.colorScheme.onBackground
                 )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Clarity for your Taka, accounts, budgets, and savings goals — built offline-first and private.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = semantic.mutedText
-                )
                 Spacer(Modifier.height(28.dp))
 
                 OnboardingFeatureRow(
                     icon = Icons.Outlined.AccountBalance,
-                    title = "Bangladesh-ready accounts",
-                    subtitle = "Track Cash, bKash, Nagad, Rocket, and local bank balances accurately."
+                    title = "Bangladesh-ready accounts"
                 )
                 Spacer(Modifier.height(14.dp))
                 OnboardingFeatureRow(
                     icon = Icons.Outlined.PieChart,
-                    title = "Intelligent monthly budgets",
-                    subtitle = "Daily spending allowance, category limits, and carry-forward support."
+                    title = "Intelligent monthly budgets"
                 )
                 Spacer(Modifier.height(14.dp))
                 OnboardingFeatureRow(
                     icon = Icons.Outlined.Lock,
-                    title = "Offline & private by design",
-                    subtitle = "No mandatory account sign-up. Encrypted local backups stay in your control."
+                    title = "Offline & private by design"
                 )
             }
 
@@ -127,8 +117,7 @@ fun OnboardingScreen(
 @Composable
 private fun OnboardingFeatureRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    subtitle: String
+    title: String
 ) {
     CleanCard(contentPadding = PaddingValues(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -142,10 +131,7 @@ private fun OnboardingFeatureRow(
                 Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
             Spacer(Modifier.width(12.dp))
-            Column {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = LocalSpendWiseColors.current.mutedText)
-            }
+            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

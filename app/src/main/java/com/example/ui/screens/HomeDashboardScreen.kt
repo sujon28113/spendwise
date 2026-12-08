@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,9 +16,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -26,8 +27,15 @@ import com.example.data.preferences.CurrencyOption
 import com.example.domain.*
 import com.example.ui.SpendWiseUiState
 import com.example.ui.components.*
-import com.example.ui.theme.DarkSurface
+import com.example.ui.theme.AppInset
+import com.example.ui.theme.HeroGradientBase
+import com.example.ui.theme.HeroGradientBlue
+import com.example.ui.theme.HeroGradientLime
+import com.example.ui.theme.HeroGradientMint
 import com.example.ui.theme.LocalSpendWiseColors
+import com.example.ui.theme.PeriodSelected
+import com.example.ui.theme.SpendWiseDimens
+import com.example.ui.theme.SpendWiseMetricStyle
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -62,8 +70,8 @@ fun HomeDashboardScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 128.dp + navBottomInset),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        contentPadding = PaddingValues(start = SpendWiseDimens.ScreenMargin, end = SpendWiseDimens.ScreenMargin, top = SpendWiseDimens.Space16, bottom = 128.dp + navBottomInset),
+        verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space24)
     ) {
         // Minimal top header: balance visibility toggle and monthly/weekly period selector
         item {
@@ -77,7 +85,7 @@ fun HomeDashboardScreen(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surface,
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(SpendWiseDimens.HeaderCircleSize)
                         .testTag("toggle_hide_balances")
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -85,15 +93,15 @@ fun HomeDashboardScreen(
                             imageVector = if (hide) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                             contentDescription = if (hide) "Show balances" else "Hide balances",
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
 
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.height(36.dp)
+                    color = AppInset,
+                    modifier = Modifier.height(SpendWiseDimens.CompactButtonHeight)
                 ) {
                     Row(
                         modifier = Modifier.padding(3.dp),
@@ -128,7 +136,7 @@ fun HomeDashboardScreen(
                     color = semantic.mutedText,
                     textAlign = TextAlign.Center
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(SpendWiseDimens.Space8))
                 AnimatedCurrencyText(
                     amount = snapshot.totalBalance,
                     currency = currency,
@@ -137,7 +145,7 @@ fun HomeDashboardScreen(
                     hide = hide,
                     autoShrinkToFit = true
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(SpendWiseDimens.Space16))
 
                 val daily = snapshot.dailyAllowance
                 val allowanceText = remember(daily, currency, hide) {
@@ -150,7 +158,8 @@ fun HomeDashboardScreen(
                 Surface(
                     onClick = onOpenBudget,
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface
+                    color = AppInset,
+                    modifier = Modifier.heightIn(min = SpendWiseDimens.FilterHeight)
                 ) {
                     StyledCurrencyText(
                         formatted = allowanceText,
@@ -161,7 +170,7 @@ fun HomeDashboardScreen(
                     )
                 }
 
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(SpendWiseDimens.Space32))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -177,7 +186,7 @@ fun HomeDashboardScreen(
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp)
+                            .height(SpendWiseDimens.ButtonHeight)
                             .testTag("home_add_transaction")
                     ) {
                         Icon(
@@ -188,7 +197,7 @@ fun HomeDashboardScreen(
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = "Transaction",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.titleSmall,
                             maxLines = 1
                         )
                     }
@@ -197,25 +206,26 @@ fun HomeDashboardScreen(
                         onClick = onOpenAiAssistant,
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            containerColor = MaterialTheme.colorScheme.surface,
                             contentColor = MaterialTheme.colorScheme.onSurface
                         ),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, semantic.hairlineDivider),
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp)
+                            .height(SpendWiseDimens.ButtonHeight)
                             .testTag("home_ask_ai")
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.AutoAwesome,
                             contentDescription = null,
-                            tint = semantic.positive,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = "Ask AI",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.titleSmall,
                             maxLines = 1
                         )
                     }
@@ -226,22 +236,30 @@ fun HomeDashboardScreen(
         // Monthly Budget card
         item {
             val tb = snapshot.totalBudgetStatus
-            val budgetBackground = DarkSurface
-            val budgetText = Color(0xFFF5F5F5)
-            val budgetMuted = Color(0xFF8E8E93)
+            val budgetText = AppInset
+            val budgetMuted = AppInset.copy(alpha = 0.65f)
             val progressTarget = (tb?.utilizationRatio ?: 0f).coerceIn(0f, 1f)
             val animatedProgress by animateFloatAsState(
                 targetValue = progressTarget,
-                animationSpec = tween(durationMillis = 480),
+                animationSpec = tween(durationMillis = 600, easing = LinearOutSlowInEasing),
                 label = "featured_budget_progress"
             )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(budgetBackground)
+                    .clip(RoundedCornerShape(SpendWiseDimens.CardRadius))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(
+                                HeroGradientBlue,
+                                HeroGradientBase,
+                                HeroGradientMint,
+                                HeroGradientLime
+                            )
+                        )
+                    )
                     .clickable(onClick = onOpenBudget)
-                    .padding(20.dp)
+                    .padding(SpendWiseDimens.Space20)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
@@ -251,16 +269,16 @@ fun HomeDashboardScreen(
                     ) {
                         Text(
                             text = "Monthly Budget",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.titleMedium,
                             color = budgetText
                         )
                         Surface(
                             shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.12f)
+                            color = AppInset.copy(alpha = 0.08f)
                         ) {
                             Text(
                                 text = if (tb != null) "${(tb.utilizationRatio * 100).toInt()}% used" else "Set limit",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.labelMedium,
                                 color = budgetText,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
@@ -284,7 +302,7 @@ fun HomeDashboardScreen(
                             StyledCurrencyText(
                                 formatted = "${CurrencyFormatter.format(tb.remaining, currency, hide = hide)} left",
                                 currencySymbol = currency.symbol,
-                                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.headlineMedium,
                                 color = budgetText
                             )
                             StyledCurrencyText(
@@ -301,8 +319,8 @@ fun HomeDashboardScreen(
                                 .fillMaxWidth()
                                 .height(8.dp)
                                 .clip(CircleShape),
-                            color = semantic.positive,
-                            trackColor = Color(0xFF2E2E2E)
+                            color = AppInset,
+                            trackColor = AppInset.copy(alpha = 0.12f)
                         )
                     }
                 }
@@ -330,7 +348,7 @@ fun HomeDashboardScreen(
                         label = if (showWeekly) "Weekly Expenses" else "Monthly Expenses",
                         value = CurrencyFormatter.format(displayExpense, currency, hide = hide),
                         currencySymbol = currency.symbol,
-                        valueColor = semantic.negative,
+                        valueColor = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                     MetricCell(
@@ -347,10 +365,10 @@ fun HomeDashboardScreen(
         // Unified Financial Insights Card
         if (snapshot.insights.isNotEmpty()) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)) {
                     SectionHeader(title = "Financial Insights")
                     CompactRowGroup {
-                        snapshot.insights.forEachIndexed { idx, insight ->
+                        snapshot.insights.forEach { insight ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -359,7 +377,7 @@ fun HomeDashboardScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(36.dp)
+                                        .size(SpendWiseDimens.IconCircleSize)
                                         .clip(CircleShape)
                                         .background(
                                             if (insight.isPositive) semantic.positiveContainer else semantic.warningContainer
@@ -375,7 +393,7 @@ fun HomeDashboardScreen(
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(insight.title, style = MaterialTheme.typography.titleSmall)
+                                    Text(insight.title, style = MaterialTheme.typography.titleMedium)
                                     Spacer(Modifier.height(3.dp))
                                     Text(
                                         insight.detail,
@@ -383,13 +401,6 @@ fun HomeDashboardScreen(
                                         color = semantic.mutedText
                                     )
                                 }
-                            }
-                            if (idx < snapshot.insights.lastIndex) {
-                                HorizontalDivider(
-                                    thickness = 1.dp,
-                                    color = semantic.hairlineDivider,
-                                    modifier = Modifier.padding(horizontal = 18.dp)
-                                )
                             }
                         }
                     }
@@ -456,7 +467,7 @@ fun HomeDashboardScreen(
 
         // Recent Transactions inside a unified #18181B container
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)) {
                 SectionHeader(
                     title = "Recent Transactions",
                     actionLabel = if (state.transactions.isNotEmpty()) "See all" else null,
@@ -473,7 +484,7 @@ fun HomeDashboardScreen(
                     )
                 } else {
                     CompactRowGroup {
-                        recentTx.forEachIndexed { idx, tx ->
+                        recentTx.forEach { tx ->
                             TransactionRowItem(
                                 tx = tx,
                                 category = tx.categoryId?.let { catMap[it] },
@@ -483,12 +494,6 @@ fun HomeDashboardScreen(
                                 hide = hide,
                                 onClick = { onInspectTransaction(tx) }
                             )
-                            if (idx < recentTx.lastIndex) {
-                                HorizontalDivider(
-                                    color = semantic.hairlineDivider,
-                                    modifier = Modifier.padding(start = 70.dp, end = 18.dp)
-                                )
-                            }
                         }
                     }
                 }
@@ -502,7 +507,7 @@ private fun PeriodPill(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+        color = if (selected) PeriodSelected else Color.Transparent,
         modifier = Modifier.fillMaxHeight()
     ) {
         Box(
@@ -539,7 +544,7 @@ private fun MetricCell(
         StyledCurrencyText(
             formatted = value,
             currencySymbol = currencySymbol,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            style = SpendWiseMetricStyle,
             color = valueColor
         )
     }
@@ -560,7 +565,7 @@ fun TransactionRowItem(
     val dateFmt = remember { SimpleDateFormat("dd MMM, hh:mm a", Locale.ENGLISH) }
     val amountColor = when (tx.type) {
         TransactionType.INCOME, TransactionType.GOAL_WITHDRAWAL -> semantic.positive
-        TransactionType.EXPENSE, TransactionType.GOAL_CONTRIBUTION -> semantic.negative
+        TransactionType.EXPENSE, TransactionType.GOAL_CONTRIBUTION -> MaterialTheme.colorScheme.onSurface
         TransactionType.TRANSFER -> MaterialTheme.colorScheme.onSurface
     }
     val signedAmount = remember(tx.id, tx.amount, tx.type, currency, hide) {
@@ -581,7 +586,8 @@ fun TransactionRowItem(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            .padding(horizontal = SpendWiseDimens.Space16, vertical = SpendWiseDimens.Space16)
+            .heightIn(min = SpendWiseDimens.ListRowHeight),
         verticalAlignment = Alignment.CenterVertically
     ) {
         CategoryIconBadge(
@@ -591,18 +597,18 @@ fun TransactionRowItem(
                 else -> category?.iconKey ?: "category"
             },
             colorIndex = category?.colorIndex ?: 0,
-            sizeDp = 40
+            sizeDp = SpendWiseDimens.IconCircleSize.value.toInt()
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = tx.title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(SpendWiseDimens.Space4))
             Text(
                 text = "$subtitleAcc · $formattedDate",
                 style = MaterialTheme.typography.bodySmall,
@@ -615,7 +621,7 @@ fun TransactionRowItem(
         StyledCurrencyText(
             formatted = signedAmount,
             currencySymbol = currency.symbol,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.titleSmall,
             color = amountColor
         )
     }

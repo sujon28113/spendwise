@@ -209,7 +209,7 @@ fun QuickAddTransactionSheet(
                 },
                 textStyle = MaterialTheme.typography.headlineMedium.copy(
                     fontSize = 28.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Medium
                 ),
                 placeholder = { Text("0") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

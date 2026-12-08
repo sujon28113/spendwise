@@ -245,7 +245,7 @@ fun CalendarScreen(
                                             Text(
                                                 text = day.day.toString(),
                                                 style = MaterialTheme.typography.bodySmall.copy(
-                                                    fontWeight = if (isSelected || isToday) FontWeight.SemiBold else FontWeight.Normal
+                                                    fontWeight = if (isSelected || isToday) FontWeight.Medium else FontWeight.Normal
                                                 ),
                                                 color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                             )

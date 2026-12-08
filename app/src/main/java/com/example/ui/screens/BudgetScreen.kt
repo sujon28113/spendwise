@@ -24,7 +24,9 @@ import com.example.domain.BudgetStatus
 import com.example.domain.CurrencyFormatter
 import com.example.ui.SpendWiseUiState
 import com.example.ui.components.*
+import com.example.ui.theme.AppText
 import com.example.ui.theme.LocalSpendWiseColors
+import com.example.ui.theme.SpendWiseDimens
 import kotlin.math.abs
 
 @Composable
@@ -96,8 +98,8 @@ fun BudgetScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 128.dp + navBottomInset),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        contentPadding = PaddingValues(start = SpendWiseDimens.ScreenMargin, end = SpendWiseDimens.ScreenMargin, top = SpendWiseDimens.Space16, bottom = 128.dp + navBottomInset),
+        verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)
     ) {
         item {
             Row(
@@ -113,8 +115,10 @@ fun BudgetScreen(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                    modifier = Modifier.testTag("add_category_budget_button")
+                    contentPadding = PaddingValues(horizontal = SpendWiseDimens.Space16, vertical = SpendWiseDimens.Space12),
+                    modifier = Modifier
+                        .height(SpendWiseDimens.CompactButtonHeight)
+                        .testTag("add_category_budget_button")
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
@@ -136,7 +140,8 @@ fun BudgetScreen(
                     Surface(
                         onClick = { openEditor(tb, totalMode = true) },
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceVariant
+                        color = MaterialTheme.colorScheme.surface,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, semantic.hairlineDivider)
                     ) {
                         Text(
                             text = if (tb == null) "Set Limit" else "Edit",
@@ -156,9 +161,10 @@ fun BudgetScreen(
                 } else {
                     val pct = (tb.utilizationRatio * 100).toInt()
                     val statusColor = when (tb.alertLevel) {
-                        BudgetAlertLevel.EXCEEDED, BudgetAlertLevel.WARNING_2 -> semantic.negative
+                        BudgetAlertLevel.EXCEEDED -> semantic.negative
+                        BudgetAlertLevel.WARNING_2 -> semantic.warning
                         BudgetAlertLevel.WARNING_1 -> semantic.warning
-                        BudgetAlertLevel.NORMAL -> semantic.positive
+                        BudgetAlertLevel.NORMAL -> AppText
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(
@@ -182,7 +188,7 @@ fun BudgetScreen(
                     Spacer(Modifier.height(10.dp))
                     AnimatedProgressBar(
                         progress = tb.utilizationRatio,
-                        color = semantic.positive,
+                        color = statusColor,
                         heightDp = 8
                     )
                     Spacer(Modifier.height(14.dp))
@@ -197,7 +203,7 @@ fun BudgetScreen(
                                 },
                                 currencySymbol = currency.symbol,
                                 style = MaterialTheme.typography.titleSmall,
-                                color = if (tb.remaining < 0) semantic.negative else semantic.positive
+                                color = if (tb.remaining < 0) semantic.negative else MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -219,8 +225,8 @@ fun BudgetScreen(
                     if (tb.alertLevel != BudgetAlertLevel.NORMAL) {
                         Spacer(Modifier.height(10.dp))
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (tb.alertLevel == BudgetAlertLevel.WARNING_1) semantic.warningContainer else semantic.negativeContainer
+                            shape = CircleShape,
+                            color = if (tb.alertLevel == BudgetAlertLevel.EXCEEDED) semantic.negativeContainer else semantic.warningContainer
                         ) {
                             Text(
                                 text = when (tb.alertLevel) {
@@ -230,7 +236,7 @@ fun BudgetScreen(
                                     else -> ""
                                 },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (tb.alertLevel == BudgetAlertLevel.WARNING_1) semantic.warning else semantic.negative,
+                                color = if (tb.alertLevel == BudgetAlertLevel.EXCEEDED) semantic.negative else semantic.warning,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
@@ -256,9 +262,10 @@ fun BudgetScreen(
         } else {
             items(snapshot.categoryBudgets, key = { it.budget.id }) { item ->
                 val color = when (item.alertLevel) {
-                    BudgetAlertLevel.EXCEEDED, BudgetAlertLevel.WARNING_2 -> semantic.negative
+                    BudgetAlertLevel.EXCEEDED -> semantic.negative
+                    BudgetAlertLevel.WARNING_2 -> semantic.warning
                     BudgetAlertLevel.WARNING_1 -> semantic.warning
-                    BudgetAlertLevel.NORMAL -> semantic.positive
+                    BudgetAlertLevel.NORMAL -> AppText
                 }
                 CleanCard(
                     onClick = { openEditor(item, totalMode = false) },
@@ -268,14 +275,14 @@ fun BudgetScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        CategoryIconBadge(iconKey = item.iconKey, sizeDp = 36)
+                        CategoryIconBadge(iconKey = item.iconKey, sizeDp = 40)
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text(item.categoryName, style = MaterialTheme.typography.titleSmall)
+                                Text(item.categoryName, style = MaterialTheme.typography.titleMedium)
                                 if (item.budget.carryForwardEnabled) {
                                     Text("· Carry-forward", style = MaterialTheme.typography.labelSmall, color = semantic.mutedText)
                                 }
@@ -291,7 +298,7 @@ fun BudgetScreen(
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
                                 text = "${(item.utilizationRatio * 100).toInt()}%",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.titleSmall,
                                 color = color
                             )
                             StyledCurrencyText(
@@ -309,8 +316,8 @@ fun BudgetScreen(
                     Spacer(Modifier.height(8.dp))
                     AnimatedProgressBar(
                         progress = item.utilizationRatio,
-                        color = semantic.positive,
-                        heightDp = 6
+                        color = color,
+                        heightDp = SpendWiseDimens.ProgressHeight.value.toInt()
                     )
                 }
             }
@@ -319,14 +326,21 @@ fun BudgetScreen(
         // Historical Budget Performance
         if (snapshot.budgetHistory.isNotEmpty()) {
             item {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(SpendWiseDimens.Space4))
                 SectionHeader(title = "Historical Budget Performance")
             }
             item {
                 CompactRowGroup {
                     snapshot.budgetHistory.take(6).forEachIndexed { idx, h ->
-                        val ratioColor = if (h.remaining < 0) semantic.negative else semantic.positive
-                        Column(modifier = Modifier.padding(14.dp)) {
+                        val ratioColor = when {
+                            h.remaining < 0 || h.utilizationRatio >= 1f -> semantic.negative
+                            h.utilizationRatio >= 0.75f -> semantic.warning
+                            else -> AppText
+                        }
+                        Column(
+                            modifier = Modifier.padding(SpendWiseDimens.Space16),
+                            verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space8)
+                        ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -339,13 +353,11 @@ fun BudgetScreen(
                                     color = ratioColor
                                 )
                             }
-                            Spacer(Modifier.height(6.dp))
                             AnimatedProgressBar(
                                 progress = h.utilizationRatio,
                                 color = ratioColor,
-                                heightDp = 6
+                                heightDp = SpendWiseDimens.ProgressHeight.value.toInt()
                             )
-                            Spacer(Modifier.height(6.dp))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(
                                     text = "Spent ${CurrencyFormatter.format(h.spent, currency, hide = hide)} / ${CurrencyFormatter.format(h.allocated, currency, hide = hide)}",
@@ -360,10 +372,7 @@ fun BudgetScreen(
                             }
                         }
                         if (idx < snapshot.budgetHistory.take(6).lastIndex) {
-                            HorizontalDivider(
-                                color = semantic.hairlineDivider,
-                                modifier = Modifier.padding(horizontal = 16.dp)
-                            )
+                            Spacer(Modifier.height(SpendWiseDimens.Space8))
                         }
                     }
                 }

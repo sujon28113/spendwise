@@ -28,6 +28,8 @@ import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.ObsidianFilterPill
 import com.example.ui.components.StyledCurrencyText
 import com.example.ui.theme.LocalSpendWiseColors
+import com.example.ui.theme.SpendWiseDimens
+import com.example.ui.theme.SpendWiseMetricStyle
 import com.example.ui.theme.WalletBkashColor
 import com.example.ui.theme.WalletCashColor
 import com.example.ui.theme.WalletNagadColor
@@ -195,8 +197,8 @@ fun TransactionsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 128.dp + navBottomInset),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = SpendWiseDimens.ScreenMargin, end = SpendWiseDimens.ScreenMargin, top = SpendWiseDimens.Space16, bottom = 128.dp + navBottomInset),
+        verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)
     ) {
         item {
             Row(
@@ -225,7 +227,7 @@ fun TransactionsScreen(
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                        modifier = Modifier.height(38.dp)
+                        modifier = Modifier.height(SpendWiseDimens.CompactButtonHeight)
                     ) {
                         Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
@@ -270,6 +272,7 @@ fun TransactionsScreen(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(SpendWiseDimens.SearchHeight)
                     .testTag("transactions_search_input")
             )
         }
@@ -369,7 +372,7 @@ fun TransactionsScreen(
                         StyledCurrencyText(
                             formatted = CurrencyFormatter.format(filteredIncome, currency, hide = hide),
                             currencySymbol = currency.symbol,
-                            style = MaterialTheme.typography.titleSmall,
+                            style = SpendWiseMetricStyle,
                             color = semantic.positive
                         )
                     }
@@ -379,8 +382,8 @@ fun TransactionsScreen(
                         StyledCurrencyText(
                             formatted = CurrencyFormatter.format(filteredExpense, currency, hide = hide),
                             currencySymbol = currency.symbol,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = semantic.negative
+                            style = SpendWiseMetricStyle,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Column(horizontalAlignment = Alignment.End) {
@@ -390,7 +393,7 @@ fun TransactionsScreen(
                         StyledCurrencyText(
                             formatted = CurrencyFormatter.format(net, currency, showSign = true, hide = hide),
                             currencySymbol = currency.symbol,
-                            style = MaterialTheme.typography.titleSmall,
+                            style = SpendWiseMetricStyle,
                             color = if (net > 0) semantic.positive else if (net < 0) semantic.negative else MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -432,7 +435,7 @@ fun TransactionsScreen(
                             modifier = Modifier.padding(top = 6.dp, start = 4.dp)
                         )
                         CompactRowGroup {
-                            dayItems.forEachIndexed { idx, tx ->
+                            dayItems.forEach { tx ->
                                 TransactionRowItem(
                                     tx = tx,
                                     category = tx.categoryId?.let { catMap[it] },
@@ -442,13 +445,6 @@ fun TransactionsScreen(
                                     hide = hide,
                                     onClick = { inspectingTx = tx }
                                 )
-                                if (idx < dayItems.lastIndex) {
-                                    HorizontalDivider(
-                                        thickness = 1.dp,
-                                        color = semantic.hairlineDivider,
-                                        modifier = Modifier.padding(start = 70.dp, end = 18.dp)
-                                    )
-                                }
                             }
                         }
                     }
@@ -476,7 +472,7 @@ fun TransactionDetailSheet(
     val fullDateFmt = remember { SimpleDateFormat("EEEE, dd MMM yyyy · hh:mm a", Locale.ENGLISH) }
     val amountColor = when (tx.type) {
         TransactionType.INCOME, TransactionType.GOAL_WITHDRAWAL -> semantic.positive
-        TransactionType.EXPENSE, TransactionType.GOAL_CONTRIBUTION -> semantic.negative
+        TransactionType.EXPENSE, TransactionType.GOAL_CONTRIBUTION -> MaterialTheme.colorScheme.onSurface
         TransactionType.TRANSFER -> MaterialTheme.colorScheme.onSurface
     }
     val signedText = when (tx.type) {

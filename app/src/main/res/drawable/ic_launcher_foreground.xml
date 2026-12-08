@@ -31,6 +31,6 @@
         android:strokeLineCap="square"
         android:pathData="M67,52h13M67,62h13M67,72h13" />
     <path
-        android:fillColor="#82D7B5"
+        android:fillColor="#F5F5F5"
         android:pathData="M66,20h15v23H66z" />
 </vector>

@@ -30,7 +30,6 @@ import com.example.data.local.AccountType
 import com.example.data.local.BillType
 import com.example.data.preferences.CurrencyOption
 import com.example.domain.CurrencyFormatter
-import com.example.ui.theme.ChartPalette
 import com.example.ui.theme.LocalSpendWiseColors
 import com.example.ui.theme.NotoSansBengaliFontFamily
 
@@ -146,7 +145,7 @@ fun AnimatedProgressBar(
             .height(heightDp.dp)
             .clip(RoundedCornerShape((heightDp / 2f).dp)),
         color = color,
-        trackColor = MaterialTheme.colorScheme.surfaceVariant
+        trackColor = MaterialTheme.colorScheme.outline
     )
 }
 
@@ -575,18 +574,17 @@ fun CategoryIconBadge(
     colorIndex: Int = 0,
     sizeDp: Int = 40
 ) {
-    val accent = ChartPalette[colorIndex.mod(ChartPalette.size)]
     Box(
         modifier = Modifier
             .size(sizeDp.dp)
             .clip(CircleShape)
-            .background(accent.copy(alpha = 0.14f)),
+            .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = categoryIconForKey(iconKey),
             contentDescription = null,
-            tint = accent,
+            tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size((sizeDp * 0.50f).dp)
         )
     }

@@ -18,10 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.local.*
 import com.example.data.preferences.CurrencyOption
 import com.example.domain.*
@@ -332,11 +335,11 @@ fun HomeDashboardScreen(
         item {
             CleanCard(
                 modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(18.dp)
+                contentPadding = PaddingValues(16.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     MetricCell(
                         label = if (showWeekly) "Weekly Income" else "Monthly Income",
@@ -368,13 +371,16 @@ fun HomeDashboardScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)) {
                     SectionHeader(title = "Financial Insights")
-                    CompactRowGroup {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CleanCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(16.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             snapshot.insights.forEach { insight ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 18.dp),
+                                        .wrapContentHeight(),
                                     verticalAlignment = Alignment.Top
                                 ) {
                                     Box(
@@ -395,11 +401,18 @@ fun HomeDashboardScreen(
                                     }
                                     Spacer(Modifier.width(12.dp))
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(insight.title, style = MaterialTheme.typography.titleMedium)
-                                        Spacer(Modifier.height(3.dp))
+                                        Text(
+                                            insight.title,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            maxLines = 2
+                                        )
+                                        Spacer(Modifier.height(4.dp))
                                         Text(
                                             insight.detail,
-                                            style = MaterialTheme.typography.bodySmall,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontSize = 13.sp,
+                                                lineHeight = 17.55.sp
+                                            ),
                                             color = semantic.mutedText
                                         )
                                     }
@@ -487,16 +500,18 @@ fun HomeDashboardScreen(
                     )
                 } else {
                     CompactRowGroup {
-                        recentTx.forEach { tx ->
-                            TransactionRowItem(
-                                tx = tx,
-                                category = tx.categoryId?.let { catMap[it] },
-                                accountName = accMap[tx.accountId]?.name ?: "Account",
-                                toAccountName = tx.toAccountId?.let { accMap[it]?.name },
-                                currency = currency,
-                                hide = hide,
-                                onClick = { onInspectTransaction(tx) }
-                            )
+                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                            recentTx.forEach { tx ->
+                                TransactionRowItem(
+                                    tx = tx,
+                                    category = tx.categoryId?.let { catMap[it] },
+                                    accountName = accMap[tx.accountId]?.name ?: "Account",
+                                    toAccountName = tx.toAccountId?.let { accMap[it]?.name },
+                                    currency = currency,
+                                    hide = hide,
+                                    onClick = { onInspectTransaction(tx) }
+                                )
+                            }
                         }
                     }
                 }
@@ -537,19 +552,31 @@ private fun MetricCell(
 ) {
     Column(modifier = modifier) {
         BoxWithConstraints {
-            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
-            val availableBaseWidth = maxWidth.value / fontScale
-            val displayLabel = when {
-                label.endsWith("Income") && availableBaseWidth < 84f -> "Income"
-                label.endsWith("Expenses") && availableBaseWidth < 92f -> "Expenses"
-                label == "Goal Savings" && availableBaseWidth < 76f -> "Savings"
-                else -> label
+            val labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp)
+            val labelWidth = rememberTextMeasurer().measure(
+                text = label,
+                style = labelStyle,
+                maxLines = 1,
+                softWrap = false
+            ).size.width
+            val availableWidth = with(LocalDensity.current) { maxWidth.roundToPx() }
+            val displayLabel = if (labelWidth <= availableWidth) {
+                label
+            } else {
+                when {
+                    label.endsWith("Income") -> "Income"
+                    label.endsWith("Expenses") -> "Expenses"
+                    label == "Goal Savings" -> "Savings"
+                    else -> label
+                }
             }
             Text(
                 text = displayLabel,
-                style = MaterialTheme.typography.labelSmall,
+                style = labelStyle,
                 color = LocalSpendWiseColors.current.mutedText,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -598,7 +625,7 @@ fun TransactionRowItem(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .height(60.dp)
+            .height(SpendWiseDimens.CompactListRowHeight)
             .padding(horizontal = SpendWiseDimens.Space16),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -609,7 +636,7 @@ fun TransactionRowItem(
                 else -> category?.iconKey ?: "category"
             },
             colorIndex = category?.colorIndex ?: 0,
-            sizeDp = 36
+            sizeDp = 40
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -620,12 +647,16 @@ fun TransactionRowItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(Modifier.height(SpendWiseDimens.Space4))
+            Spacer(Modifier.height(3.dp))
             Text(
                 text = "$subtitleAcc · $formattedDate",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                ),
                 color = semantic.mutedText,
-                maxLines = 2
+                maxLines = 2,
+                overflow = TextOverflow.Clip
             )
         }
         Spacer(Modifier.width(8.dp))
@@ -654,14 +685,16 @@ fun TransactionRowCard(
         onClick = onClick,
         contentPadding = PaddingValues(0.dp)
     ) {
-        TransactionRowItem(
-            tx = tx,
-            category = category,
-            accountName = accountName,
-            toAccountName = toAccountName,
-            currency = currency,
-            hide = hide,
-            onClick = onClick
-        )
+        Column(modifier = Modifier.padding(vertical = 4.dp)) {
+            TransactionRowItem(
+                tx = tx,
+                category = category,
+                accountName = accountName,
+                toAccountName = toAccountName,
+                currency = currency,
+                hide = hide,
+                onClick = onClick
+            )
+        }
     }
 }

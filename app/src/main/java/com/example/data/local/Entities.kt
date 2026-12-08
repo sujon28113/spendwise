@@ -58,6 +58,11 @@ enum class NetWorthCategory(val label: String, val isAssetDefault: Boolean) {
     OTHER_LIABILITY("Other Liability", false)
 }
 
+enum class DebtDirection(val label: String) {
+    LENT("Lent"),
+    BORROWED("Borrowed")
+}
+
 class Converters {
     @TypeConverter fun fromAccountType(v: AccountType): String = v.name
     @TypeConverter fun toAccountType(v: String): AccountType = AccountType.valueOf(v)
@@ -76,6 +81,8 @@ class Converters {
 
     @TypeConverter fun fromNetWorthCategory(v: NetWorthCategory): String = v.name
     @TypeConverter fun toNetWorthCategory(v: String): NetWorthCategory = NetWorthCategory.valueOf(v)
+    @TypeConverter fun fromDebtDirection(v: DebtDirection): String = v.name
+    @TypeConverter fun toDebtDirection(v: String): DebtDirection = DebtDirection.valueOf(v)
 }
 
 @Entity(tableName = "accounts")
@@ -223,4 +230,40 @@ data class NetWorthSnapshotEntity(
     val totalLiabilities: Double,
     val netWorth: Double,
     val recordedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "debt_people")
+data class DebtPersonEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val note: String = ""
+)
+
+@Entity(
+    tableName = "debts",
+    indices = [Index("personId"), Index("accountId")]
+)
+data class DebtEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val personId: Long,
+    val direction: DebtDirection,
+    val amount: Double,
+    val date: Long,
+    val dueDate: Long? = null,
+    val note: String = "",
+    val accountId: Long? = null,
+    val affectsBalance: Boolean = true
+)
+
+@Entity(
+    tableName = "debt_payments",
+    indices = [Index("debtId"), Index("accountId")]
+)
+data class DebtPaymentEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val debtId: Long,
+    val amount: Double,
+    val date: Long,
+    val accountId: Long,
+    val note: String = ""
 )

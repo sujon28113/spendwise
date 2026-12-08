@@ -2,6 +2,7 @@ package com.example.data.repository
 
 import androidx.room.withTransaction
 import com.example.data.local.*
+import com.example.domain.DebtCalculator
 import kotlinx.coroutines.flow.Flow
 import java.util.Calendar
 
@@ -15,6 +16,9 @@ class FinanceRepository(private val db: SpendWiseDatabase) {
     private val billDao = db.billReminderDao()
     private val netWorthItemDao = db.netWorthItemDao()
     private val netWorthSnapshotDao = db.netWorthSnapshotDao()
+    private val debtPersonDao = db.debtPersonDao()
+    private val debtDao = db.debtDao()
+    private val debtPaymentDao = db.debtPaymentDao()
 
     val accounts: Flow<List<AccountEntity>> = accountDao.observeAllAccounts()
     val categories: Flow<List<CategoryEntity>> = categoryDao.observeAllCategories()
@@ -25,6 +29,9 @@ class FinanceRepository(private val db: SpendWiseDatabase) {
     val billReminders: Flow<List<BillReminderEntity>> = billDao.observeAll()
     val netWorthItems: Flow<List<NetWorthItemEntity>> = netWorthItemDao.observeAll()
     val netWorthSnapshots: Flow<List<NetWorthSnapshotEntity>> = netWorthSnapshotDao.observeAll()
+    val debtPeople: Flow<List<DebtPersonEntity>> = debtPersonDao.observeAll()
+    val debts: Flow<List<DebtEntity>> = debtDao.observeAll()
+    val debtPayments: Flow<List<DebtPaymentEntity>> = debtPaymentDao.observeAll()
 
     suspend fun initializeDatabase() {
         DatabaseSeeder.ensureDefaultsSeeded(db)
@@ -251,6 +258,70 @@ class FinanceRepository(private val db: SpendWiseDatabase) {
 
     suspend fun deleteNetWorthItem(item: NetWorthItemEntity) = netWorthItemDao.delete(item)
 
+    suspend fun saveDebt(
+        debt: DebtEntity,
+        personName: String,
+        personNote: String = ""
+    ): Long = db.withTransaction {
+        val name = personName.trim()
+        require(name.isNotEmpty()) { "Enter a person's name." }
+        require(debt.amount > 0.0) { "Amount must be greater than zero." }
+        require(!debt.affectsBalance || debt.accountId != null) {
+            "Select an account or turn off account balance updates."
+        }
+        if (debt.accountId != null) require(accountDao.getById(debt.accountId) != null) { "Select a valid account." }
+        val person = debtPersonDao.getById(debt.personId)
+            ?: debtPersonDao.findByName(name)
+            ?: DebtPersonEntity(name = name, note = personNote.trim()).let {
+                it.copy(id = debtPersonDao.insert(it))
+            }
+        if (person.name != name || person.note != personNote.trim()) {
+            debtPersonDao.update(person.copy(name = name, note = personNote.trim()))
+        }
+        val savedDebt = debt.copy(personId = person.id)
+        if (savedDebt.id == 0L) {
+            debtDao.insert(savedDebt)
+        } else {
+            val paid = debtPaymentDao.getForDebt(savedDebt.id).sumOf { it.amount }
+            require(savedDebt.amount >= paid) { "Debt amount cannot be less than payments already recorded." }
+            debtDao.update(savedDebt)
+            savedDebt.id
+        }
+    }
+
+    suspend fun addDebtPayment(payment: DebtPaymentEntity): Long = db.withTransaction {
+        require(payment.amount > 0.0) { "Payment must be greater than zero." }
+        val debt = debtDao.getById(payment.debtId) ?: error("Debt not found.")
+        DebtCalculator.requirePaymentWithinRemaining(debt, debtPaymentDao.getForDebt(payment.debtId), payment.amount)
+        require(accountDao.getById(payment.accountId) != null) { "Select an account." }
+        debtPaymentDao.insert(payment)
+    }
+
+    suspend fun updateDebtPayment(payment: DebtPaymentEntity) = db.withTransaction {
+        require(payment.amount > 0.0) { "Payment must be greater than zero." }
+        val existing = debtPaymentDao.getById(payment.id) ?: error("Payment not found.")
+        val debt = debtDao.getById(payment.debtId) ?: error("Debt not found.")
+        DebtCalculator.requirePaymentWithinRemaining(
+            debt,
+            debtPaymentDao.getForDebt(payment.debtId),
+            payment.amount,
+            excludingPaymentId = existing.id
+        )
+        require(accountDao.getById(payment.accountId) != null) { "Select an account." }
+        debtPaymentDao.update(payment)
+    }
+
+    suspend fun deleteDebtPayment(payment: DebtPaymentEntity) {
+        db.withTransaction { debtPaymentDao.deleteById(payment.id) }
+    }
+
+    suspend fun deleteDebt(debt: DebtEntity) {
+        db.withTransaction {
+            debtPaymentDao.deleteForDebt(debt.id)
+            debtDao.deleteById(debt.id)
+        }
+    }
+
     suspend fun recordNetWorthSnapshot(yearMonth: String, totalAssets: Double, totalLiabilities: Double) {
         val existing = netWorthSnapshotDao.getForMonth(yearMonth)
         netWorthSnapshotDao.upsert(
@@ -275,7 +346,10 @@ class FinanceRepository(private val db: SpendWiseDatabase) {
             recurring = recurringDao.getAllOnce(),
             bills = billDao.getAllOnce(),
             netWorthItems = netWorthItemDao.getAllOnce(),
-            netWorthSnapshots = netWorthSnapshotDao.getAllOnce()
+            netWorthSnapshots = netWorthSnapshotDao.getAllOnce(),
+            debtPeople = debtPersonDao.getAllOnce(),
+            debts = debtDao.getAllOnce(),
+            debtPayments = debtPaymentDao.getAllOnce()
         )
     }
 
@@ -288,6 +362,9 @@ class FinanceRepository(private val db: SpendWiseDatabase) {
             billDao.clearAll()
             netWorthItemDao.clearAll()
             netWorthSnapshotDao.clearAll()
+            debtPaymentDao.clearAll()
+            debtDao.clearAll()
+            debtPersonDao.clearAll()
             categoryDao.clearAll()
             accountDao.clearAll()
 
@@ -300,6 +377,9 @@ class FinanceRepository(private val db: SpendWiseDatabase) {
             billDao.insertAll(snapshot.bills)
             netWorthItemDao.insertAll(snapshot.netWorthItems)
             netWorthSnapshotDao.insertAll(snapshot.netWorthSnapshots)
+            debtPersonDao.insertAll(snapshot.debtPeople)
+            debtDao.insertAll(snapshot.debts)
+            debtPaymentDao.insertAll(snapshot.debtPayments)
         }
     }
 
@@ -312,6 +392,9 @@ class FinanceRepository(private val db: SpendWiseDatabase) {
             billDao.clearAll()
             netWorthItemDao.clearAll()
             netWorthSnapshotDao.clearAll()
+            debtPaymentDao.clearAll()
+            debtDao.clearAll()
+            debtPersonDao.clearAll()
             categoryDao.clearAll()
             accountDao.clearAll()
             accountDao.insertAll(DatabaseSeeder.defaultAccounts())
@@ -343,5 +426,8 @@ data class DatabaseSnapshot(
     val recurring: List<RecurringTransactionEntity>,
     val bills: List<BillReminderEntity>,
     val netWorthItems: List<NetWorthItemEntity> = emptyList(),
-    val netWorthSnapshots: List<NetWorthSnapshotEntity> = emptyList()
+    val netWorthSnapshots: List<NetWorthSnapshotEntity> = emptyList(),
+    val debtPeople: List<DebtPersonEntity> = emptyList(),
+    val debts: List<DebtEntity> = emptyList(),
+    val debtPayments: List<DebtPaymentEntity> = emptyList()
 )

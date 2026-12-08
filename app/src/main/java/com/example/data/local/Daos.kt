@@ -247,3 +247,93 @@ interface NetWorthSnapshotDao {
     @Query("DELETE FROM net_worth_snapshots")
     suspend fun clearAll()
 }
+
+@Dao
+interface DebtPersonDao {
+    @Query("SELECT * FROM debt_people ORDER BY name COLLATE NOCASE")
+    fun observeAll(): Flow<List<DebtPersonEntity>>
+
+    @Query("SELECT * FROM debt_people ORDER BY id ASC")
+    suspend fun getAllOnce(): List<DebtPersonEntity>
+
+    @Query("SELECT * FROM debt_people WHERE id = :id")
+    suspend fun getById(id: Long): DebtPersonEntity?
+
+    @Query("SELECT * FROM debt_people WHERE name = :name COLLATE NOCASE LIMIT 1")
+    suspend fun findByName(name: String): DebtPersonEntity?
+
+    @Insert
+    suspend fun insert(person: DebtPersonEntity): Long
+
+    @Update
+    suspend fun update(person: DebtPersonEntity)
+
+    @Query("DELETE FROM debt_people WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Insert
+    suspend fun insertAll(people: List<DebtPersonEntity>)
+
+    @Query("DELETE FROM debt_people")
+    suspend fun clearAll()
+}
+
+@Dao
+interface DebtDao {
+    @Query("SELECT * FROM debts ORDER BY date DESC, id DESC")
+    fun observeAll(): Flow<List<DebtEntity>>
+
+    @Query("SELECT * FROM debts ORDER BY id ASC")
+    suspend fun getAllOnce(): List<DebtEntity>
+
+    @Query("SELECT * FROM debts WHERE id = :id")
+    suspend fun getById(id: Long): DebtEntity?
+
+    @Insert
+    suspend fun insert(debt: DebtEntity): Long
+
+    @Update
+    suspend fun update(debt: DebtEntity)
+
+    @Query("DELETE FROM debts WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Insert
+    suspend fun insertAll(debts: List<DebtEntity>)
+
+    @Query("DELETE FROM debts")
+    suspend fun clearAll()
+}
+
+@Dao
+interface DebtPaymentDao {
+    @Query("SELECT * FROM debt_payments ORDER BY date DESC, id DESC")
+    fun observeAll(): Flow<List<DebtPaymentEntity>>
+
+    @Query("SELECT * FROM debt_payments ORDER BY id ASC")
+    suspend fun getAllOnce(): List<DebtPaymentEntity>
+
+    @Query("SELECT * FROM debt_payments WHERE debtId = :debtId ORDER BY date ASC, id ASC")
+    suspend fun getForDebt(debtId: Long): List<DebtPaymentEntity>
+
+    @Query("SELECT * FROM debt_payments WHERE id = :id")
+    suspend fun getById(id: Long): DebtPaymentEntity?
+
+    @Insert
+    suspend fun insert(payment: DebtPaymentEntity): Long
+
+    @Update
+    suspend fun update(payment: DebtPaymentEntity)
+
+    @Query("DELETE FROM debt_payments WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM debt_payments WHERE debtId = :debtId")
+    suspend fun deleteForDebt(debtId: Long)
+
+    @Insert
+    suspend fun insertAll(payments: List<DebtPaymentEntity>)
+
+    @Query("DELETE FROM debt_payments")
+    suspend fun clearAll()
+}

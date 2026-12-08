@@ -84,6 +84,9 @@ data class SpendWiseUiState(
     val bills: List<BillReminderEntity> = emptyList(),
     val netWorthItems: List<NetWorthItemEntity> = emptyList(),
     val netWorthSnapshots: List<NetWorthSnapshotEntity> = emptyList(),
+    val debtPeople: List<DebtPersonEntity> = emptyList(),
+    val debts: List<DebtEntity> = emptyList(),
+    val debtPayments: List<DebtPaymentEntity> = emptyList(),
     val snapshot: FinancialSnapshot? = null,
     val aiMessages: List<AiChatMessage> = emptyList(),
     val isAiThinking: Boolean = false,
@@ -113,7 +116,10 @@ class SpendWiseViewModel(application: Application) : AndroidViewModel(applicatio
         val recurring: List<RecurringTransactionEntity>,
         val bills: List<BillReminderEntity>,
         val netWorthItems: List<NetWorthItemEntity>,
-        val netWorthSnapshots: List<NetWorthSnapshotEntity>
+        val netWorthSnapshots: List<NetWorthSnapshotEntity>,
+        val debtPeople: List<DebtPersonEntity>,
+        val debts: List<DebtEntity>,
+        val debtPayments: List<DebtPaymentEntity>
     )
 
     private val coreFlow: Flow<CoreBundle> = combine(
@@ -133,7 +139,10 @@ class SpendWiseViewModel(application: Application) : AndroidViewModel(applicatio
             recurring = emptyList(),
             bills = emptyList(),
             netWorthItems = emptyList(),
-            netWorthSnapshots = emptyList()
+            netWorthSnapshots = emptyList(),
+            debtPeople = emptyList(),
+            debts = emptyList(),
+            debtPayments = emptyList()
         )
     }.combine(
         combine(
@@ -141,9 +150,12 @@ class SpendWiseViewModel(application: Application) : AndroidViewModel(applicatio
             repository.recurringTransactions,
             repository.billReminders,
             repository.netWorthItems,
-            repository.netWorthSnapshots
-        ) { g, r, b, nwi, nws ->
-            listOf(g, r, b, nwi, nws)
+            repository.netWorthSnapshots,
+            repository.debtPeople,
+            repository.debts,
+            repository.debtPayments
+        ) { values ->
+            values
         }
     ) { bundle, extras ->
         @Suppress("UNCHECKED_CAST")
@@ -152,7 +164,10 @@ class SpendWiseViewModel(application: Application) : AndroidViewModel(applicatio
             recurring = extras[1] as List<RecurringTransactionEntity>,
             bills = extras[2] as List<BillReminderEntity>,
             netWorthItems = extras[3] as List<NetWorthItemEntity>,
-            netWorthSnapshots = extras[4] as List<NetWorthSnapshotEntity>
+            netWorthSnapshots = extras[4] as List<NetWorthSnapshotEntity>,
+            debtPeople = extras[5] as List<DebtPersonEntity>,
+            debts = extras[6] as List<DebtEntity>,
+            debtPayments = extras[7] as List<DebtPaymentEntity>
         )
     }
 
@@ -173,7 +188,9 @@ class SpendWiseViewModel(application: Application) : AndroidViewModel(applicatio
             firstDayOfMonth = bundle.prefs.firstDayOfMonth,
             alertT1 = bundle.prefs.budgetAlertThreshold1,
             alertT2 = bundle.prefs.budgetAlertThreshold2,
-            currency = bundle.prefs.currency
+            currency = bundle.prefs.currency,
+            debts = bundle.debts,
+            debtPayments = bundle.debtPayments
         )
         SpendWiseUiState(
             isLoaded = true,
@@ -187,6 +204,9 @@ class SpendWiseViewModel(application: Application) : AndroidViewModel(applicatio
             bills = bundle.bills,
             netWorthItems = bundle.netWorthItems,
             netWorthSnapshots = bundle.netWorthSnapshots,
+            debtPeople = bundle.debtPeople,
+            debts = bundle.debts,
+            debtPayments = bundle.debtPayments,
             snapshot = snapshot,
             aiMessages = aiMsgs,
             isAiThinking = aiThinking,
@@ -543,6 +563,72 @@ class SpendWiseViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             repository.deleteNetWorthItem(item)
             statusBannerFlow.value = "${item.name} removed."
+        }
+    }
+
+    fun saveDebt(
+        debt: DebtEntity,
+        personName: String,
+        personNote: String = "",
+        onDone: (Boolean) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            try {
+                repository.saveDebt(debt, personName, personNote)
+                statusBannerFlow.value = "Debt saved."
+                onDone(true)
+            } catch (e: Exception) {
+                statusBannerFlow.value = e.message ?: "Unable to save debt."
+                onDone(false)
+            }
+        }
+    }
+
+    fun deleteDebt(debt: DebtEntity) {
+        viewModelScope.launch {
+            try {
+                repository.deleteDebt(debt)
+                statusBannerFlow.value = "Debt deleted."
+            } catch (e: Exception) {
+                statusBannerFlow.value = e.message ?: "Unable to delete debt."
+            }
+        }
+    }
+
+    fun saveDebtPayment(payment: DebtPaymentEntity, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            try {
+                repository.addDebtPayment(payment)
+                statusBannerFlow.value = "Payment recorded."
+                onDone(true)
+            } catch (e: Exception) {
+                statusBannerFlow.value = e.message ?: "Unable to record payment."
+                onDone(false)
+            }
+        }
+    }
+
+    fun updateDebtPayment(payment: DebtPaymentEntity, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            try {
+                repository.updateDebtPayment(payment)
+                statusBannerFlow.value = "Payment updated."
+                onDone(true)
+            } catch (e: Exception) {
+                statusBannerFlow.value = e.message ?: "Unable to update payment."
+                onDone(false)
+            }
+        }
+    }
+
+    fun deleteDebtPayment(payment: DebtPaymentEntity) {
+        viewModelScope.launch {
+            try {
+                repository.deleteDebtPayment(payment)
+                statusBannerFlow.value = "Payment removed."
+            } catch (e: Exception) {
+                statusBannerFlow.value = e.message ?: "Unable to remove payment."
+            }
         }
     }
 

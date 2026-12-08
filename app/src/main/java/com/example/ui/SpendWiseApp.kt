@@ -371,6 +371,21 @@ fun SpendWiseApp(
                                     onDeleteCategory = viewModel::deleteCategory
                                 )
                             }
+                            composable(MoreRoutes.LENDING) {
+                                LendBorrowScreen(
+                                    state = state,
+                                    onBack = { navController.popBackStack() },
+                                    onSaveDebt = { debt, personName, note, done ->
+                                        viewModel.saveDebt(debt, personName, note, done)
+                                    },
+                                    onDeleteDebt = viewModel::deleteDebt,
+                                    onSavePayment = { payment, done ->
+                                        if (payment.id == 0L) viewModel.saveDebtPayment(payment, done)
+                                        else viewModel.updateDebtPayment(payment, done)
+                                    },
+                                    onDeletePayment = viewModel::deleteDebtPayment
+                                )
+                            }
                             composable(MoreRoutes.RECURRING) {
                                 RecurringScreen(
                                     state = state,

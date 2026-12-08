@@ -25,7 +25,6 @@ import com.example.ui.SpendWiseUiState
 import com.example.ui.components.CategoryIconBadge
 import com.example.ui.components.CleanCard
 import com.example.ui.components.accountIconForType
-import com.example.ui.components.categoryIconForKey
 import com.example.ui.theme.LocalSpendWiseColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,6 +122,7 @@ fun AccountsScreen(
                         TransactionRowCard(
                             tx = tx,
                             category = tx.categoryId?.let { catMap[it] },
+                            categories = state.categories,
                             accountName = accMap[tx.accountId]?.name ?: "",
                             toAccountName = tx.toAccountId?.let { accMap[it]?.name },
                             currency = currency,
@@ -371,6 +371,7 @@ fun CategoriesScreen(
         CategoryEditorDialog(
             existing = editing,
             defaultType = selectedType,
+            categories = state.categories,
             onDismiss = { showCreate = false; editing = null },
             onSave = { cat ->
                 onSaveCategory(cat)
@@ -412,7 +413,12 @@ fun CategoriesScreen(
                 items(filtered, key = { it.id }) { cat ->
                     CleanCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            CategoryIconBadge(iconKey = cat.iconKey, colorIndex = cat.colorIndex)
+                            CategoryIconBadge(
+                                iconKey = cat.iconKey,
+                                colorIndex = cat.colorIndex,
+                                category = cat,
+                                categories = state.categories
+                            )
                             Spacer(Modifier.width(12.dp))
                             Text(cat.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                             IconButton(onClick = { editing = cat }) {
@@ -433,6 +439,7 @@ fun CategoriesScreen(
 private fun CategoryEditorDialog(
     existing: CategoryEntity?,
     defaultType: CategoryType,
+    categories: List<CategoryEntity>,
     onDismiss: () -> Unit,
     onSave: (CategoryEntity) -> Unit
 ) {
@@ -470,7 +477,21 @@ private fun CategoryEditorDialog(
                             selected = iconKey == key,
                             onClick = { iconKey = key; colorIndex = idx },
                             label = {
-                                Icon(categoryIconForKey(key), contentDescription = key, modifier = Modifier.size(18.dp))
+                                CategoryIconBadge(
+                                    iconKey = key,
+                                    colorIndex = idx,
+                                    category = CategoryEntity(
+                                        id = existing?.id ?: 0L,
+                                        name = name,
+                                        type = type,
+                                        iconKey = key,
+                                        colorIndex = idx,
+                                        isDefault = existing?.isDefault ?: false
+                                    ),
+                                    categories = categories,
+                                    sizeDp = 24,
+                                    iconSizeDp = 18
+                                )
                             }
                         )
                     }

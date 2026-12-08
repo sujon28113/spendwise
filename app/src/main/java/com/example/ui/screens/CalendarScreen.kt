@@ -380,6 +380,7 @@ fun CalendarScreen(
                     TransactionRowCard(
                         tx = tx,
                         category = tx.categoryId?.let { catMap[it] },
+                        categories = state.categories,
                         accountName = accMap[tx.accountId]?.name ?: "Account",
                         toAccountName = tx.toAccountId?.let { accMap[it]?.name },
                         currency = currency,

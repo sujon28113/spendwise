@@ -29,6 +29,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.NetWorthSnapshotEntity
+import com.example.data.local.CategoryEntity
 import com.example.data.preferences.CurrencyOption
 import com.example.domain.CategoryBreakdownItem
 import com.example.domain.CurrencyFormatter
@@ -40,6 +41,7 @@ import kotlin.math.max
 @Composable
 fun MinimalDonutChart(
     items: List<CategoryBreakdownItem>,
+    categories: List<CategoryEntity> = emptyList(),
     currency: CurrencyOption,
     centerLabel: String,
     centerAmount: Double,
@@ -55,7 +57,7 @@ fun MinimalDonutChart(
     val trackColor = MaterialTheme.colorScheme.outline
     val topItems = items.take(5)
     val selectedItem = selectedIdx?.let { items.getOrNull(it) }
-    val itemColors = categoryChartColors(items)
+    val itemColors = categoryColorsForBreakdown(items, categories)
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -448,5 +450,19 @@ fun categoryChartColors(items: List<CategoryBreakdownItem>): List<Color> {
     }
     return items.map { item ->
         ChartPalette[colorByCategory[categoryKey(item)] ?: item.colorIndex.mod(ChartPalette.size)]
+    }
+}
+
+fun categoryColorsForBreakdown(
+    items: List<CategoryBreakdownItem>,
+    categories: List<CategoryEntity>
+): List<Color> {
+    val categoriesById = categories.associateBy { it.id }
+    return items.map { item ->
+        categoryColorFor(
+            category = item.categoryId?.let { categoriesById[it] },
+            categories = categories,
+            fallbackColorIndex = item.colorIndex
+        )
     }
 }

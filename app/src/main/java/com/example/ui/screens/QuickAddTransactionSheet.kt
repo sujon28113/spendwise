@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.*
 import com.example.data.preferences.CurrencyOption
+import com.example.ui.components.CategoryIconBadge
 import com.example.ui.components.accountIconForType
-import com.example.ui.components.categoryIconForKey
 import com.example.ui.theme.LocalSpendWiseColors
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -350,10 +350,13 @@ fun QuickAddTransactionSheet(
                                         onClick = { selectedCategoryId = cat.id },
                                         label = { Text(cat.name) },
                                         leadingIcon = {
-                                            Icon(
-                                                imageVector = categoryIconForKey(cat.iconKey),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(16.dp)
+                                            CategoryIconBadge(
+                                                iconKey = cat.iconKey,
+                                                colorIndex = cat.colorIndex,
+                                                category = cat,
+                                                categories = categories,
+                                                sizeDp = 24,
+                                                iconSizeDp = 16
                                             )
                                         },
                                         shape = CircleShape,
@@ -383,10 +386,13 @@ fun QuickAddTransactionSheet(
                                 onClick = { selectedCategoryId = cat.id },
                                 label = { Text(cat.name) },
                                 leadingIcon = {
-                                    Icon(
-                                        imageVector = categoryIconForKey(cat.iconKey),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
+                                    CategoryIconBadge(
+                                        iconKey = cat.iconKey,
+                                        colorIndex = cat.colorIndex,
+                                        category = cat,
+                                        categories = categories,
+                                        sizeDp = 24,
+                                        iconSizeDp = 16
                                     )
                                 },
                                 shape = RoundedCornerShape(10.dp)

@@ -112,12 +112,6 @@ fun MoreHubScreen(
             "more_recurring"
         ),
         MoreMenuItem(
-            MoreRoutes.SUBSCRIPTIONS,
-            "Subscriptions",
-            Icons.Outlined.Subscriptions,
-            "more_subscriptions"
-        ),
-        MoreMenuItem(
             MoreRoutes.BILLS,
             "Bill Reminders",
             Icons.Outlined.NotificationsActive,
@@ -131,18 +125,6 @@ fun MoreHubScreen(
             "Purchase Decision Calculator",
             Icons.Outlined.Calculate,
             "more_purchase_calc"
-        ),
-        MoreMenuItem(
-            MoreRoutes.SECURITY,
-            "Security & App Lock",
-            Icons.Outlined.Lock,
-            "more_security"
-        ),
-        MoreMenuItem(
-            MoreRoutes.BACKUP,
-            "Backup & Restore",
-            Icons.Outlined.CloudDownload,
-            "more_backup"
         ),
         MoreMenuItem(
             MoreRoutes.SETTINGS,

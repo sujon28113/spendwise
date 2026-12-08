@@ -449,7 +449,7 @@ fun ErrorStatePanel(
 /**
  * Clean Markdown renderer for AI Financial Assistant responses.
  * Renders headings (#, ##, ###), bold (**text**), italic (*text*), inline code (`code`),
- * bullet lists (- / *), numbered lists (1. ), and positive/negative currency tinting.
+ * bullet lists (- / *), numbered lists (1. ), and neutral currency styling.
  */
 @Composable
 fun FormattedMarkdownText(
@@ -457,57 +457,96 @@ fun FormattedMarkdownText(
     baseColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val semantic = LocalSpendWiseColors.current
     val lines = remember(markdown) { markdown.replace("\r\n", "\n").split("\n") }
+    val bodyStyle = MaterialTheme.typography.bodyMedium.copy(
+        fontSize = 15.sp,
+        lineHeight = 22.5.sp
+    )
+    var hasPreviousBlock = false
+    var previousWasList = false
+    var previousWasHeading = false
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(modifier = modifier) {
         lines.forEach { rawLine ->
             val trimmed = rawLine.trim()
-            if (trimmed.isEmpty()) {
-                Spacer(Modifier.height(2.dp))
+            if (trimmed == "---" || trimmed == "***") {
                 return@forEach
+            }
+            if (trimmed.isEmpty()) {
+                if (hasPreviousBlock) {
+                    Spacer(Modifier.height(10.dp))
+                    hasPreviousBlock = false
+                    previousWasList = false
+                    previousWasHeading = false
+                }
+                return@forEach
+            }
+
+            val isListItem = trimmed.startsWith("- ") ||
+                trimmed.startsWith("* ") ||
+                trimmed.startsWith("• ") ||
+                trimmed.matches(Regex("^\\d+\\.\\s+.*"))
+            val isHeading = trimmed.startsWith("# ") ||
+                trimmed.startsWith("## ") ||
+                trimmed.startsWith("### ")
+            if (hasPreviousBlock) {
+                Spacer(
+                    Modifier.height(
+                        when {
+                            isListItem && previousWasList -> 6.dp
+                            isHeading || previousWasHeading -> 12.dp
+                            else -> 10.dp
+                        }
+                    )
+                )
             }
 
             when {
                 trimmed.startsWith("### ") -> {
                     Text(
-                        text = parseInlineMarkdown(trimmed.removePrefix("### "), baseColor, semantic.positive, semantic.negative, MaterialTheme.colorScheme.surfaceVariant),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+                        text = parseInlineMarkdown(trimmed.removePrefix("### "), baseColor, baseColor, baseColor, MaterialTheme.colorScheme.surfaceVariant),
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 16.sp
+                        ),
                         color = baseColor,
-                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
                 trimmed.startsWith("## ") -> {
                     Text(
-                        text = parseInlineMarkdown(trimmed.removePrefix("## "), baseColor, semantic.positive, semantic.negative, MaterialTheme.colorScheme.surfaceVariant),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                        text = parseInlineMarkdown(trimmed.removePrefix("## "), baseColor, baseColor, baseColor, MaterialTheme.colorScheme.surfaceVariant),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 16.sp
+                        ),
                         color = baseColor,
-                        modifier = Modifier.padding(top = 6.dp)
                     )
                 }
                 trimmed.startsWith("# ") -> {
                     Text(
-                        text = parseInlineMarkdown(trimmed.removePrefix("# "), baseColor, semantic.positive, semantic.negative, MaterialTheme.colorScheme.surfaceVariant),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, fontSize = 17.sp),
+                        text = parseInlineMarkdown(trimmed.removePrefix("# "), baseColor, baseColor, baseColor, MaterialTheme.colorScheme.surfaceVariant),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 16.sp
+                        ),
                         color = baseColor,
-                        modifier = Modifier.padding(top = 6.dp)
                     )
                 }
                 trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("• ") -> {
                     val body = trimmed.drop(2).trimStart()
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(start = 12.dp),
                         verticalAlignment = Alignment.Top
                     ) {
                         Text(
                             text = "•",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                            color = semantic.mutedText,
+                            style = bodyStyle.copy(fontSize = 12.sp, lineHeight = 18.sp),
+                            color = Color(0xFF8E8E93),
                             modifier = Modifier.padding(end = 8.dp)
                         )
                         Text(
-                            text = parseInlineMarkdown(body, baseColor, semantic.positive, semantic.negative, MaterialTheme.colorScheme.surfaceVariant),
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = parseInlineMarkdown(body, baseColor, baseColor, baseColor, MaterialTheme.colorScheme.surfaceVariant),
+                            style = bodyStyle,
                             color = baseColor,
                             modifier = Modifier.weight(1f)
                         )
@@ -518,34 +557,34 @@ fun FormattedMarkdownText(
                     val prefix = trimmed.substring(0, dotIdx + 1)
                     val body = trimmed.substring(dotIdx + 1).trimStart()
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(start = 12.dp),
                         verticalAlignment = Alignment.Top
                     ) {
                         Text(
                             text = prefix,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                            color = semantic.mutedText,
+                            style = bodyStyle.copy(fontSize = 12.sp, lineHeight = 18.sp),
+                            color = Color(0xFF8E8E93),
                             modifier = Modifier.padding(end = 8.dp)
                         )
                         Text(
-                            text = parseInlineMarkdown(body, baseColor, semantic.positive, semantic.negative, MaterialTheme.colorScheme.surfaceVariant),
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = parseInlineMarkdown(body, baseColor, baseColor, baseColor, MaterialTheme.colorScheme.surfaceVariant),
+                            style = bodyStyle,
                             color = baseColor,
                             modifier = Modifier.weight(1f)
                         )
                     }
                 }
-                trimmed == "---" || trimmed == "***" -> {
-                    HorizontalDivider(color = semantic.border, modifier = Modifier.padding(vertical = 4.dp))
-                }
                 else -> {
                     Text(
-                        text = parseInlineMarkdown(trimmed, baseColor, semantic.positive, semantic.negative, MaterialTheme.colorScheme.surfaceVariant),
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = parseInlineMarkdown(trimmed, baseColor, baseColor, baseColor, MaterialTheme.colorScheme.surfaceVariant),
+                        style = bodyStyle,
                         color = baseColor
                     )
                 }
             }
+            hasPreviousBlock = true
+            previousWasList = isListItem
+            previousWasHeading = isHeading
         }
     }
 }
@@ -570,7 +609,7 @@ private fun parseInlineMarkdown(
         when {
             token.startsWith("**") && token.endsWith("**") && token.length > 4 -> {
                 val inner = token.substring(2, token.length - 2)
-                withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = baseColor)) {
+                withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = Color.White)) {
                     append(parseInlineMarkdown(inner, baseColor, positiveColor, negativeColor, codeBg))
                 }
             }

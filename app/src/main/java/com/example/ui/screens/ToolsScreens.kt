@@ -4,12 +4,15 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -25,8 +28,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -34,7 +40,9 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.local.TransactionEntity
 import com.example.data.local.TransactionType
 import com.example.domain.CategoryBreakdownItem
@@ -64,6 +72,8 @@ fun AiAssistantScreen(
     val clipboard = LocalClipboardManager.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val density = LocalDensity.current
     var input by remember { mutableStateOf("") }
     var copiedMsgId by remember { mutableStateOf<Long?>(null) }
     val timeFmt = remember { SimpleDateFormat("hh:mm a", Locale.ENGLISH) }
@@ -170,7 +180,14 @@ fun AiAssistantScreen(
                         AssistChip(
                             onClick = { onAskQuestion(q) },
                             enabled = !state.isAiThinking,
-                            label = { Text(q, maxLines = 1) }
+                            label = {
+                                Text(
+                                    q,
+                                    maxLines = 1,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp)
+                                )
+                            },
+                            modifier = Modifier.height(40.dp)
                         )
                     }
                 }
@@ -181,7 +198,7 @@ fun AiAssistantScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)
                 ) {
                     if (state.aiMessages.isEmpty() && !state.isAiThinking) {
@@ -197,71 +214,91 @@ fun AiAssistantScreen(
                             }
                         }
                     } else {
-                        items(state.aiMessages, key = { it.id }) { msg ->
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = if (msg.isUser) Alignment.End else Alignment.Start
+                        itemsIndexed(state.aiMessages, key = { _, msg -> msg.id }) { index, msg ->
+                            val previousMessage = state.aiMessages.getOrNull(index - 1)
+                            AnimatedVisibility(
+                                visible = true,
+                                enter = fadeIn(tween(200)) + slideInVertically(
+                                    animationSpec = tween(200),
+                                    initialOffsetY = { with(density) { 8.dp.roundToPx() } }
+                                )
                             ) {
-                                val bg = when {
-                                    msg.isUser -> MaterialTheme.colorScheme.primary
-                                    msg.isError -> semantic.negativeContainer
-                                    else -> MaterialTheme.colorScheme.surface
-                                }
-                                val fg = when {
-                                    msg.isUser -> MaterialTheme.colorScheme.onPrimary
-                                    msg.isError -> semantic.negative
-                                    else -> MaterialTheme.colorScheme.onSurface
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = bg,
-                                    modifier = Modifier.widthIn(max = 330.dp)
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(
+                                            top = if (previousMessage != null && previousMessage.isUser != msg.isUser) {
+                                                8.dp
+                                            } else {
+                                                0.dp
+                                            }
+                                        ),
+                                    horizontalAlignment = if (msg.isUser) Alignment.End else Alignment.Start
                                 ) {
-                                    Column(modifier = Modifier.padding(14.dp)) {
-                                        if (msg.isUser || msg.isError) {
-                                            Text(
-                                                text = msg.text,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = fg
-                                            )
-                                        } else {
-                                            FormattedMarkdownText(
-                                                markdown = msg.text,
-                                                baseColor = fg
-                                            )
-                                        }
-                                        Spacer(Modifier.height(6.dp))
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                text = timeFmt.format(Date(msg.timestampMillis)),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = if (msg.isUser) fg.copy(alpha = 0.72f) else semantic.mutedText
-                                            )
-                                            if (!msg.isUser && !msg.isStreaming && msg.text.isNotBlank()) {
-                                                TextButton(
-                                                    onClick = {
-                                                        clipboard.setText(AnnotatedString(msg.text))
-                                                        copiedMsgId = msg.id
-                                                    },
-                                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                                                    modifier = Modifier.height(28.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = if (copiedMsgId == msg.id) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
-                                                        contentDescription = "Copy response",
-                                                        modifier = Modifier.size(14.dp),
-                                                        tint = semantic.mutedText
-                                                    )
-                                                    Spacer(Modifier.width(4.dp))
-                                                    Text(
-                                                        text = if (copiedMsgId == msg.id) "Copied" else "Copy",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = semantic.mutedText
-                                                    )
+                                    val bg = when {
+                                        msg.isUser -> MaterialTheme.colorScheme.primary
+                                        msg.isError -> semantic.negativeContainer
+                                        else -> Color(0xFF262626)
+                                    }
+                                    val fg = when {
+                                        msg.isUser -> MaterialTheme.colorScheme.onPrimary
+                                        msg.isError -> semantic.negative
+                                        else -> Color(0xFFE8E8E8)
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(24.dp),
+                                        color = bg,
+                                        modifier = Modifier.widthIn(max = screenWidth * 0.88f)
+                                    ) {
+                                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                                            if (msg.isUser || msg.isError) {
+                                                Text(
+                                                    text = msg.text,
+                                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                                        fontSize = 15.sp,
+                                                        lineHeight = 22.5.sp
+                                                    ),
+                                                    color = fg
+                                                )
+                                            } else {
+                                                FormattedMarkdownText(
+                                                    markdown = msg.text,
+                                                    baseColor = fg
+                                                )
+                                            }
+                                            Spacer(Modifier.height(6.dp))
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = timeFmt.format(Date(msg.timestampMillis)),
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                                                    color = semantic.mutedText
+                                                )
+                                                if (!msg.isUser && !msg.isStreaming && msg.text.isNotBlank()) {
+                                                    TextButton(
+                                                        onClick = {
+                                                            clipboard.setText(AnnotatedString(msg.text))
+                                                            copiedMsgId = msg.id
+                                                        },
+                                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                                        modifier = Modifier.height(28.dp)
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = if (copiedMsgId == msg.id) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
+                                                            contentDescription = "Copy response",
+                                                            modifier = Modifier.size(14.dp),
+                                                            tint = semantic.mutedText
+                                                        )
+                                                        Spacer(Modifier.width(4.dp))
+                                                        Text(
+                                                            text = if (copiedMsgId == msg.id) "Copied" else "Copy",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = semantic.mutedText
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -271,7 +308,14 @@ fun AiAssistantScreen(
                         }
                         if (hasPendingIndicator) {
                             item {
-                                AiTypingIndicator()
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = if (lastMsg?.isUser == true) 8.dp else 0.dp),
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    AiTypingIndicator()
+                                }
                             }
                         }
                     }
@@ -302,23 +346,35 @@ fun AiAssistantScreen(
                             OutlinedTextField(
                                 value = input,
                                 onValueChange = { input = it },
-                                placeholder = { Text("Ask about spending, budgets, net worth...") },
-                                singleLine = false,
-                                minLines = 1,
-                                maxLines = 4,
+                                placeholder = {
+                                    ShrinkingPlaceholder(
+                                        text = "Ask about spending, budgets, net worth...",
+                                        color = semantic.mutedText
+                                    )
+                                },
+                                singleLine = true,
                                 keyboardOptions = KeyboardOptions(
                                     capitalization = KeyboardCapitalization.Sentences,
                                     imeAction = ImeAction.Default
                                 ),
-                                shape = RoundedCornerShape(14.dp),
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = 15.sp,
+                                    lineHeight = 22.5.sp
+                                ),
+                                shape = RoundedCornerShape(26.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
-                                    unfocusedBorderColor = semantic.border
+                                    focusedContainerColor = Color(0xFF141414),
+                                    unfocusedContainerColor = Color(0xFF141414),
+                                    focusedBorderColor = Color.Transparent,
+                                    unfocusedBorderColor = Color.Transparent,
+                                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    focusedPlaceholderColor = semantic.mutedText,
+                                    unfocusedPlaceholderColor = semantic.mutedText
                                 ),
                                 modifier = Modifier
                                     .weight(1f)
+                                    .height(52.dp)
                                     .testTag("ai_question_input")
                             )
                             FilledIconButton(
@@ -330,6 +386,20 @@ fun AiAssistantScreen(
                                     }
                                 },
                                 enabled = input.isNotBlank() && !state.isAiThinking,
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = Color(0xFFF5F5F5),
+                                    contentColor = Color(0xFF141414),
+                                    disabledContainerColor = if (input.isNotBlank()) {
+                                        Color(0xFFF5F5F5)
+                                    } else {
+                                        Color(0xFF343434)
+                                    },
+                                    disabledContentColor = if (input.isNotBlank()) {
+                                        Color(0xFF141414)
+                                    } else {
+                                        Color(0xFF8E8E93)
+                                    }
+                                ),
                                 modifier = Modifier
                                     .padding(bottom = 2.dp)
                                     .size(48.dp)
@@ -347,7 +417,6 @@ fun AiAssistantScreen(
 
 @Composable
 private fun AiTypingIndicator() {
-    val semantic = LocalSpendWiseColors.current
     val infinite = rememberInfiniteTransition(label = "ai_typing")
     val a1 by infinite.animateFloat(
         initialValue = 0.25f, targetValue = 1f,
@@ -365,11 +434,11 @@ private fun AiTypingIndicator() {
         label = "d3"
     )
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface
+        shape = RoundedCornerShape(24.dp),
+        color = Color(0xFF262626)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -378,13 +447,29 @@ private fun AiTypingIndicator() {
                     modifier = Modifier
                         .size(7.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = alpha))
+                        .background(Color(0xFF8E8E93).copy(alpha = alpha))
                 )
             }
-            Spacer(Modifier.width(4.dp))
-            Text("Analyzing your ledger...", style = MaterialTheme.typography.bodySmall, color = semantic.mutedText)
         }
     }
+}
+
+@Composable
+private fun ShrinkingPlaceholder(text: String, color: Color) {
+    var fontSize by remember(text) { mutableFloatStateOf(15f) }
+    Text(
+        text = text,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Clip,
+        fontSize = fontSize.sp,
+        color = color,
+        onTextLayout = { result ->
+            if (result.didOverflowWidth && fontSize > 8f) {
+                fontSize -= 0.5f
+            }
+        }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

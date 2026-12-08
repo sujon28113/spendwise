@@ -28,10 +28,7 @@ import com.example.domain.*
 import com.example.ui.SpendWiseUiState
 import com.example.ui.components.*
 import com.example.ui.theme.AppInset
-import com.example.ui.theme.HeroGradientBase
-import com.example.ui.theme.HeroGradientBlue
-import com.example.ui.theme.HeroGradientLime
-import com.example.ui.theme.HeroGradientMint
+import com.example.ui.theme.AppTrack
 import com.example.ui.theme.LocalSpendWiseColors
 import com.example.ui.theme.PeriodSelected
 import com.example.ui.theme.SpendWiseDimens
@@ -70,7 +67,7 @@ fun HomeDashboardScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = SpendWiseDimens.ScreenMargin, end = SpendWiseDimens.ScreenMargin, top = SpendWiseDimens.Space16, bottom = 128.dp + navBottomInset),
+        contentPadding = PaddingValues(start = SpendWiseDimens.ScreenMargin, end = SpendWiseDimens.ScreenMargin, top = SpendWiseDimens.Space16, bottom = SpendWiseDimens.BottomContentPadding + navBottomInset),
         verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space24)
     ) {
         // Minimal top header: balance visibility toggle and monthly/weekly period selector
@@ -219,7 +216,7 @@ fun HomeDashboardScreen(
                         Icon(
                             imageVector = Icons.Outlined.AutoAwesome,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
+                            tint = semantic.positive,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
@@ -236,8 +233,13 @@ fun HomeDashboardScreen(
         // Monthly Budget card
         item {
             val tb = snapshot.totalBudgetStatus
-            val budgetText = AppInset
-            val budgetMuted = AppInset.copy(alpha = 0.65f)
+            val budgetText = Color(0xFFF5F5F5)
+            val budgetMuted = LocalSpendWiseColors.current.mutedText
+            val budgetStatusColor = when (tb?.alertLevel) {
+                BudgetAlertLevel.EXCEEDED -> semantic.negative
+                BudgetAlertLevel.WARNING_1, BudgetAlertLevel.WARNING_2 -> semantic.warning
+                else -> budgetText
+            }
             val progressTarget = (tb?.utilizationRatio ?: 0f).coerceIn(0f, 1f)
             val animatedProgress by animateFloatAsState(
                 targetValue = progressTarget,
@@ -251,10 +253,9 @@ fun HomeDashboardScreen(
                     .background(
                         Brush.linearGradient(
                             colors = listOf(
-                                HeroGradientBlue,
-                                HeroGradientBase,
-                                HeroGradientMint,
-                                HeroGradientLime
+                                Color(0xFF29332D),
+                                Color(0xFF262626),
+                                Color(0xFF1F1F1F)
                             )
                         )
                     )
@@ -274,12 +275,12 @@ fun HomeDashboardScreen(
                         )
                         Surface(
                             shape = CircleShape,
-                            color = AppInset.copy(alpha = 0.08f)
+                            color = AppInset
                         ) {
                             Text(
                                 text = if (tb != null) "${(tb.utilizationRatio * 100).toInt()}% used" else "Set limit",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = budgetText,
+                                color = budgetMuted,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
@@ -303,7 +304,7 @@ fun HomeDashboardScreen(
                                 formatted = "${CurrencyFormatter.format(tb.remaining, currency, hide = hide)} left",
                                 currencySymbol = currency.symbol,
                                 style = MaterialTheme.typography.headlineMedium,
-                                color = budgetText
+                                color = budgetStatusColor
                             )
                             StyledCurrencyText(
                                 formatted = "of ${CurrencyFormatter.format(tb.effectiveAllocated, currency, hide = hide)}",
@@ -319,8 +320,8 @@ fun HomeDashboardScreen(
                                 .fillMaxWidth()
                                 .height(8.dp)
                                 .clip(CircleShape),
-                            color = AppInset,
-                            trackColor = AppInset.copy(alpha = 0.12f)
+                            color = budgetStatusColor,
+                            trackColor = AppTrack
                         )
                     }
                 }
@@ -368,38 +369,40 @@ fun HomeDashboardScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)) {
                     SectionHeader(title = "Financial Insights")
                     CompactRowGroup {
-                        snapshot.insights.forEach { insight ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Box(
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            snapshot.insights.forEach { insight ->
+                                Row(
                                     modifier = Modifier
-                                        .size(SpendWiseDimens.IconCircleSize)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (insight.isPositive) semantic.positiveContainer else semantic.warningContainer
-                                        ),
-                                    contentAlignment = Alignment.Center
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 18.dp),
+                                    verticalAlignment = Alignment.Top
                                 ) {
-                                    Icon(
-                                        imageVector = if (insight.isPositive) Icons.Outlined.TrendingUp else Icons.Outlined.Info,
-                                        contentDescription = null,
-                                        tint = if (insight.isPositive) semantic.positive else semantic.warning,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                                Spacer(Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(insight.title, style = MaterialTheme.typography.titleMedium)
-                                    Spacer(Modifier.height(3.dp))
-                                    Text(
-                                        insight.detail,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = semantic.mutedText
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(SpendWiseDimens.IconCircleSize)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (insight.isPositive) semantic.positiveContainer else semantic.warningContainer
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = if (insight.isPositive) Icons.Outlined.TrendingUp else Icons.Outlined.Info,
+                                            contentDescription = null,
+                                            tint = if (insight.isPositive) semantic.positive else semantic.warning,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(insight.title, style = MaterialTheme.typography.titleMedium)
+                                        Spacer(Modifier.height(3.dp))
+                                        Text(
+                                            insight.detail,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = semantic.mutedText
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -533,13 +536,22 @@ private fun MetricCell(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = LocalSpendWiseColors.current.mutedText,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        BoxWithConstraints {
+            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            val availableBaseWidth = maxWidth.value / fontScale
+            val displayLabel = when {
+                label.endsWith("Income") && availableBaseWidth < 84f -> "Income"
+                label.endsWith("Expenses") && availableBaseWidth < 92f -> "Expenses"
+                label == "Goal Savings" && availableBaseWidth < 76f -> "Savings"
+                else -> label
+            }
+            Text(
+                text = displayLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = LocalSpendWiseColors.current.mutedText,
+                maxLines = 1
+            )
+        }
         Spacer(Modifier.height(4.dp))
         StyledCurrencyText(
             formatted = value,
@@ -586,8 +598,8 @@ fun TransactionRowItem(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = SpendWiseDimens.Space16, vertical = SpendWiseDimens.Space16)
-            .heightIn(min = SpendWiseDimens.ListRowHeight),
+            .height(60.dp)
+            .padding(horizontal = SpendWiseDimens.Space16),
         verticalAlignment = Alignment.CenterVertically
     ) {
         CategoryIconBadge(
@@ -597,7 +609,7 @@ fun TransactionRowItem(
                 else -> category?.iconKey ?: "category"
             },
             colorIndex = category?.colorIndex ?: 0,
-            sizeDp = SpendWiseDimens.IconCircleSize.value.toInt()
+            sizeDp = 36
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -613,16 +625,17 @@ fun TransactionRowItem(
                 text = "$subtitleAcc · $formattedDate",
                 style = MaterialTheme.typography.bodySmall,
                 color = semantic.mutedText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 2
             )
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
         StyledCurrencyText(
             formatted = signedAmount,
             currencySymbol = currency.symbol,
+            modifier = Modifier.wrapContentWidth(Alignment.End),
             style = MaterialTheme.typography.titleSmall,
-            color = amountColor
+            color = amountColor,
+            shrinkToFit = false
         )
     }
 }

@@ -128,7 +128,7 @@ fun GoalsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = SpendWiseDimens.ScreenMargin, end = SpendWiseDimens.ScreenMargin, top = SpendWiseDimens.Space16, bottom = 128.dp + navBottomInset),
+        contentPadding = PaddingValues(start = SpendWiseDimens.ScreenMargin, end = SpendWiseDimens.ScreenMargin, top = SpendWiseDimens.Space16, bottom = SpendWiseDimens.BottomContentPadding + navBottomInset),
         verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)
     ) {
         item {
@@ -224,7 +224,7 @@ fun GoalsScreen(
                             StyledCurrencyText(
                                 formatted = CurrencyFormatter.format(totalRemaining, currency, hide = hide),
                                 currencySymbol = currency.symbol,
-                                style = MaterialTheme.typography.titleMedium
+                                style = SpendWiseGoalSummaryStyle
                             )
                         }
                         Column(horizontalAlignment = Alignment.End) {
@@ -232,7 +232,7 @@ fun GoalsScreen(
                             StyledCurrencyText(
                                 formatted = CurrencyFormatter.format(totalTarget, currency, hide = hide),
                                 currencySymbol = currency.symbol,
-                                style = MaterialTheme.typography.titleMedium
+                                style = SpendWiseGoalSummaryStyle
                             )
                         }
                     }

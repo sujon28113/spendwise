@@ -25,6 +25,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.AccountType
@@ -121,7 +124,7 @@ fun ObsidianFilterPill(
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 color = content,
                 maxLines = 1
             )
@@ -192,19 +195,46 @@ fun StyledCurrencyText(
     modifier: Modifier = Modifier,
     style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleMedium,
     color: Color = MaterialTheme.colorScheme.onSurface,
-    maxLines: Int = 1
+    maxLines: Int = 1,
+    shrinkToFit: Boolean = true
 ) {
-    val styled = remember(formatted, currencySymbol, style.fontSize, style.fontFamily, color) {
-        buildStyledCurrencyText(formatted, currencySymbol, style, color)
+    val textMeasurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier = modifier) {
+        val maxWidthPx = if (maxWidth == Dp.Infinity) {
+            Constraints.Infinity
+        } else {
+            with(androidx.compose.ui.platform.LocalDensity.current) { maxWidth.roundToPx() }
+        }
+        val fittedStyle = remember(formatted, currencySymbol, style, color, maxLines, shrinkToFit, maxWidthPx, textMeasurer) {
+            var fontSize = style.fontSize
+            while (shrinkToFit && maxWidthPx != Constraints.Infinity && fontSize.value > 12f) {
+                val candidateStyle = style.copy(fontSize = fontSize)
+                val candidate = buildStyledCurrencyText(formatted, currencySymbol, candidateStyle, color)
+                val layout = textMeasurer.measure(
+                    text = candidate,
+                    style = candidateStyle,
+                    overflow = TextOverflow.Clip,
+                    softWrap = false,
+                    maxLines = maxLines,
+                    constraints = Constraints(maxWidth = maxWidthPx)
+                )
+                if (!layout.didOverflowWidth) break
+                fontSize = (fontSize.value - 1f).coerceAtLeast(12f).sp
+            }
+            style.copy(fontSize = fontSize)
+        }
+        val styled = remember(formatted, currencySymbol, fittedStyle, color) {
+            buildStyledCurrencyText(formatted, currencySymbol, fittedStyle, color)
+        }
+        Text(
+            text = styled,
+            style = fittedStyle,
+            color = color,
+            maxLines = maxLines,
+            softWrap = false,
+            overflow = TextOverflow.Clip
+        )
     }
-    Text(
-        text = styled,
-        style = style,
-        color = color,
-        maxLines = maxLines,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier
-    )
 }
 
 @Composable
@@ -231,7 +261,7 @@ fun AnimatedCurrencyText(
             contentAlignment = Alignment.Center
         ) {
             val dynamicFontSize = remember(maxWidth, formatted.length, style.fontSize) {
-                val baseSp = (maxWidth.value * 0.105f).coerceIn(30f, style.fontSize.value)
+                val baseSp = (maxWidth.value * 0.145f).coerceIn(30f, style.fontSize.value)
                 val lengthFactor = when {
                     formatted.length > 14 -> 0.72f
                     formatted.length > 11 -> 0.84f
@@ -268,7 +298,7 @@ fun AnimatedCurrencyText(
             style = style,
             color = color,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = TextOverflow.Clip,
             modifier = modifier
         )
     }
@@ -290,7 +320,7 @@ fun SectionHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
             color = LocalSpendWiseColors.current.mutedText
         )
         if (actionLabel != null && onAction != null) {

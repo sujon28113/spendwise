@@ -22,11 +22,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.local.NetWorthSnapshotEntity
 import com.example.data.preferences.CurrencyOption
 import com.example.domain.CategoryBreakdownItem
@@ -34,8 +35,6 @@ import com.example.domain.CurrencyFormatter
 import com.example.domain.MonthlyPoint
 import com.example.ui.theme.ChartPalette
 import com.example.ui.theme.LocalSpendWiseColors
-import com.example.ui.theme.AppInset
-import com.example.ui.theme.AppTrack
 import kotlin.math.max
 
 @Composable
@@ -56,6 +55,7 @@ fun MinimalDonutChart(
     val trackColor = MaterialTheme.colorScheme.outline
     val topItems = items.take(5)
     val selectedItem = selectedIdx?.let { items.getOrNull(it) }
+    val itemColors = categoryChartColors(items)
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -66,7 +66,7 @@ fun MinimalDonutChart(
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-                val strokeWidth = 14.dp.toPx()
+                val strokeWidth = 20.dp.toPx()
                 drawArc(
                     color = trackColor,
                     startAngle = 0f,
@@ -78,14 +78,14 @@ fun MinimalDonutChart(
                     var startAngle = -90f
                     items.forEachIndexed { idx, item ->
                         val sweep = (item.percentage * 360f * progress).coerceAtLeast(2f)
-                        val color = ChartPalette[item.colorIndex.mod(ChartPalette.size)]
+                        val color = itemColors[idx]
                         val isSelected = selectedIdx == idx
                         drawArc(
                             color = if (selectedIdx == null || isSelected) color else color.copy(alpha = 0.35f),
                             startAngle = startAngle,
-                            sweepAngle = (sweep - 2f).coerceAtLeast(1f),
+                            sweepAngle = (sweep - 3f).coerceAtLeast(1f),
                             useCenter = false,
-                            style = Stroke(width = if (isSelected) 18.dp.toPx() else strokeWidth, cap = StrokeCap.Butt)
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                         )
                         startAngle += sweep
                     }
@@ -93,14 +93,14 @@ fun MinimalDonutChart(
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = selectedItem?.categoryName?.take(10) ?: centerLabel,
-                    style = MaterialTheme.typography.labelSmall,
+                    text = selectedItem?.categoryName ?: centerLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                     color = LocalSpendWiseColors.current.mutedText,
-                    maxLines = 1
+                    maxLines = 2
                 )
                 Text(
                     text = if (hideBalances) "${currency.symbol}•••" else CurrencyFormatter.formatCompact(selectedItem?.amount ?: centerAmount, currency),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 20.sp),
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -113,7 +113,7 @@ fun MinimalDonutChart(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             topItems.forEachIndexed { idx, item ->
-                val color = ChartPalette[item.colorIndex.mod(ChartPalette.size)]
+                val color = itemColors[idx]
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -131,16 +131,15 @@ fun MinimalDonutChart(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = item.categoryName,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = "${(item.percentage * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = LocalSpendWiseColors.current.mutedText
                     )
                 }
@@ -204,10 +203,21 @@ fun IncomeExpenseComparisonBars(
         ) {
             if (points.isEmpty()) return@Canvas
             val groupWidth = size.width / points.size
-            val barWidth = (groupWidth * 0.34f).coerceIn(10.dp.toPx(), 24.dp.toPx())
+            val barWidth = 14.dp.toPx()
             val gap = 4.dp.toPx()
             val chartHeight = size.height - 8.dp.toPx()
-            val radius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
+            val radius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+            val gridColor = Color.White.copy(alpha = 0.08f)
+            for (line in 0..3) {
+                val y = chartHeight * line / 3f
+                drawLine(
+                    color = gridColor,
+                    start = Offset(0f, y),
+                    end = Offset(size.width, y),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+                )
+            }
 
             points.forEachIndexed { idx, pt ->
                 val centerX = idx * groupWidth + groupWidth / 2f
@@ -219,27 +229,13 @@ fun IncomeExpenseComparisonBars(
                 val expTop = size.height - expH
 
                 drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            semantic.positive.copy(alpha = alpha),
-                            semantic.positiveDeep.copy(alpha = alpha)
-                        ),
-                        startY = incTop,
-                        endY = size.height
-                    ),
+                    color = semantic.positive.copy(alpha = alpha),
                     topLeft = Offset(centerX - barWidth - gap / 2f, incTop),
                     size = Size(barWidth, incH),
                     cornerRadius = radius
                 )
                 drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            AppTrack.copy(alpha = alpha),
-                            AppInset.copy(alpha = alpha)
-                        ),
-                        startY = expTop,
-                        endY = size.height
-                    ),
+                    color = semantic.negative.copy(alpha = alpha),
                     topLeft = Offset(centerX + gap / 2f, expTop),
                     size = Size(barWidth, expH),
                     cornerRadius = radius
@@ -422,8 +418,35 @@ fun LegendDot(color: Color, label: String) {
         Spacer(Modifier.width(6.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = LocalSpendWiseColors.current.mutedText
         )
+    }
+}
+
+fun categoryChartColors(items: List<CategoryBreakdownItem>): List<Color> {
+    fun categoryKey(item: CategoryBreakdownItem) =
+        item.categoryId?.let { "id:$it" } ?: "name:${item.categoryName}:${item.colorIndex}"
+
+    val colorByCategory = mutableMapOf<String, Int>()
+    val usedColors = mutableSetOf<Int>()
+    items.distinctBy(::categoryKey).sortedWith(
+        compareBy<CategoryBreakdownItem>(
+            { it.colorIndex.mod(ChartPalette.size) },
+            { it.categoryName.lowercase() },
+            { it.categoryId ?: Long.MIN_VALUE }
+        )
+    ).forEach { item ->
+        var colorIndex = item.colorIndex.mod(ChartPalette.size)
+        var attempts = 0
+        while (colorIndex in usedColors && attempts < ChartPalette.size) {
+            colorIndex = (colorIndex + 1).mod(ChartPalette.size)
+            attempts++
+        }
+        colorByCategory[categoryKey(item)] = colorIndex
+        usedColors += colorIndex
+    }
+    return items.map { item ->
+        ChartPalette[colorByCategory[categoryKey(item)] ?: item.colorIndex.mod(ChartPalette.size)]
     }
 }

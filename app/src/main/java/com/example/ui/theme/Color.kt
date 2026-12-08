@@ -67,12 +67,12 @@ val WalletBkashColor = AppSecondaryText
 val WalletNagadColor = AppSecondaryText
 
 val ChartPalette = listOf(
-    AppText,
-    Color(0xFFD0D0D0),
-    Color(0xFFBDBDBD),
-    Color(0xFF9E9E9E),
-    AppSecondaryText,
-    Color(0xFF757575),
-    Color(0xFF616161),
-    AppTrack
+    Color(0xFF7C6CF0),
+    Color(0xFF5AA9E6),
+    Color(0xFF4FC9B0),
+    Color(0xFFE6B450),
+    Color(0xFFE58BB8),
+    Color(0xFFF0885A),
+    Color(0xFFA3C96B),
+    Color(0xFF9AA5B1)
 )

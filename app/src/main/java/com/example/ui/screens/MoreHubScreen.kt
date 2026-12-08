@@ -156,7 +156,7 @@ fun MoreHubScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = SpendWiseDimens.ScreenMargin, end = SpendWiseDimens.ScreenMargin, top = SpendWiseDimens.Space16, bottom = 128.dp + navBottomInset),
+        contentPadding = PaddingValues(start = SpendWiseDimens.ScreenMargin, end = SpendWiseDimens.ScreenMargin, top = SpendWiseDimens.Space16, bottom = SpendWiseDimens.BottomContentPadding + navBottomInset),
         verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space24)
     ) {
         item {
@@ -216,15 +216,15 @@ private fun MoreGroupSection(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = SpendWiseDimens.CompactListRowHeight)
+                        .height(SpendWiseDimens.CompactListRowHeight)
                         .testTag(item.tag)
                         .clickable { onNavigate(item.route) }
-                        .padding(horizontal = SpendWiseDimens.Space16, vertical = SpendWiseDimens.Space12),
+                        .padding(horizontal = SpendWiseDimens.Space16, vertical = SpendWiseDimens.Space8),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(SpendWiseDimens.IconCircleSize)
+                            .size(36.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center

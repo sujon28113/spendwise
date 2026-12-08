@@ -287,8 +287,11 @@ object FinanceCalculator {
 
     fun calculateAccountBalances(
         accounts: List<AccountEntity>,
-        transactions: List<TransactionEntity>
+        transactions: List<TransactionEntity>,
+        debts: List<DebtEntity> = emptyList(),
+        debtPayments: List<DebtPaymentEntity> = emptyList()
     ): List<AccountWithBalance> {
+        val debtById = debts.associateBy { it.id }
         return accounts.map { acc ->
             var bal = acc.openingBalance
             var count = 0
@@ -306,6 +309,14 @@ object FinanceCalculator {
                     count++
                     bal += tx.amount
                 }
+            }
+            debts.filter { it.affectsBalance && it.accountId == acc.id }.forEach { debt ->
+                bal += if (debt.direction == DebtDirection.LENT) -debt.amount else debt.amount
+            }
+            debtPayments.filter { it.accountId == acc.id }.forEach { payment ->
+                val debt = debtById[payment.debtId] ?: return@forEach
+                if (!debt.affectsBalance) return@forEach
+                bal += if (debt.direction == DebtDirection.LENT) payment.amount else -payment.amount
             }
             AccountWithBalance(acc, bal, count)
         }
@@ -358,13 +369,15 @@ object FinanceCalculator {
         alertT1: Int,
         alertT2: Int,
         currency: CurrencyOption,
+        debts: List<DebtEntity> = emptyList(),
+        debtPayments: List<DebtPaymentEntity> = emptyList(),
         nowMillis: Long = System.currentTimeMillis()
     ): FinancialSnapshot {
         val (ym, monthRange) = currentCycleRange(firstDayOfMonth, nowMillis)
         val (prevYm, prevRange) = previousCycleRange(firstDayOfMonth, nowMillis)
         val weekRange = rangeForPeriod(AnalyticsPeriod.THIS_WEEK, firstDayOfMonth, nowMillis = nowMillis)
 
-        val accountBalances = calculateAccountBalances(accounts, transactions)
+        val accountBalances = calculateAccountBalances(accounts, transactions, debts, debtPayments)
         val totalBalance = accountBalances.sumOf { it.balance }
         val totalGoalsSaved = goals.sumOf { it.savedAmount }
 

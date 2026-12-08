@@ -25,6 +25,7 @@ object MoreRoutes {
     const val ACCOUNTS = "accounts"
     const val CATEGORIES = "categories"
     const val GOALS = "goals_tab"
+    const val LENDING = "lend_borrow"
     const val CALENDAR = "calendar"
     const val NET_WORTH = "net_worth"
     const val RECURRING = "recurring"
@@ -68,6 +69,12 @@ fun MoreHubScreen(
             "Savings Goals",
             Icons.Outlined.Flag,
             "more_goals"
+        ),
+        MoreMenuItem(
+            MoreRoutes.LENDING,
+            "Lend & Borrow",
+            Icons.Outlined.SwapHoriz,
+            "more_lending"
         ),
         MoreMenuItem(
             MoreRoutes.NET_WORTH,

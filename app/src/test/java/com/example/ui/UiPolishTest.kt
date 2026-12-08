@@ -24,6 +24,7 @@ import com.example.ui.components.categoryChartColors
 import com.example.ui.components.categoryColorsForBreakdown
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.MoreHubScreen
+import com.example.ui.screens.MoreRoutes
 import com.example.ui.theme.DarkBackground
 import com.example.ui.theme.DarkPrimary
 import com.example.ui.theme.DarkSurface
@@ -69,6 +70,8 @@ class UiPolishTest {
 
         composeRule.onNodeWithText("More").assertExists()
         composeRule.onNodeWithText("Accounts & Wallets").assertExists()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("more_lending"))
+        composeRule.onNodeWithText("Lend & Borrow").assertExists()
         composeRule.onNodeWithText("Accounts, analytics, tools & preferences").assertDoesNotExist()
         composeRule.onNodeWithText("Trends, comparisons & category insights").assertDoesNotExist()
     }
@@ -88,6 +91,11 @@ class UiPolishTest {
         composeRule.onNodeWithTag("more_subscriptions").assertDoesNotExist()
         composeRule.onNodeWithTag("more_security").assertDoesNotExist()
         composeRule.onNodeWithTag("more_backup").assertDoesNotExist()
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("more_lending"))
+        composeRule.onNodeWithTag("more_lending").assertExists()
+        composeRule.onNodeWithTag("more_lending").performClick()
+        assertEquals(MoreRoutes.LENDING, destination)
 
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasTestTag("more_settings"))
         composeRule.onNodeWithText("Purchase Decision Calculator").assertExists()

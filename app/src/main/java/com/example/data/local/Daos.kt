@@ -259,6 +259,9 @@ interface DebtPersonDao {
     @Query("SELECT * FROM debt_people WHERE id = :id")
     suspend fun getById(id: Long): DebtPersonEntity?
 
+    @Query("SELECT * FROM debt_people WHERE name = :name COLLATE NOCASE LIMIT 1")
+    suspend fun findByName(name: String): DebtPersonEntity?
+
     @Insert
     suspend fun insert(person: DebtPersonEntity): Long
 

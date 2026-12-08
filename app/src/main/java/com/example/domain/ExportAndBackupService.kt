@@ -317,7 +317,7 @@ object ExportAndBackupService {
 
     private fun serializeSnapshot(s: DatabaseSnapshot): String {
         val root = JSONObject()
-        root.put("version", 2)
+        root.put("version", 3)
         root.put("exportedAt", System.currentTimeMillis())
 
         root.put("accounts", JSONArray().apply {
@@ -407,6 +407,31 @@ object ExportAndBackupService {
                     put("id", sn.id); put("yearMonth", sn.yearMonth)
                     put("totalAssets", sn.totalAssets); put("totalLiabilities", sn.totalLiabilities)
                     put("netWorth", sn.netWorth); put("recordedAt", sn.recordedAt)
+                })
+            }
+        })
+        root.put("debtPeople", JSONArray().apply {
+            s.debtPeople.forEach { person ->
+                put(JSONObject().apply {
+                    put("id", person.id); put("name", person.name); put("note", person.note)
+                })
+            }
+        })
+        root.put("debts", JSONArray().apply {
+            s.debts.forEach { debt ->
+                put(JSONObject().apply {
+                    put("id", debt.id); put("personId", debt.personId); put("direction", debt.direction.name)
+                    put("amount", debt.amount); put("date", debt.date)
+                    put("dueDate", debt.dueDate ?: JSONObject.NULL); put("note", debt.note)
+                    put("accountId", debt.accountId ?: JSONObject.NULL); put("affectsBalance", debt.affectsBalance)
+                })
+            }
+        })
+        root.put("debtPayments", JSONArray().apply {
+            s.debtPayments.forEach { payment ->
+                put(JSONObject().apply {
+                    put("id", payment.id); put("debtId", payment.debtId); put("amount", payment.amount)
+                    put("date", payment.date); put("accountId", payment.accountId); put("note", payment.note)
                 })
             }
         })
@@ -542,6 +567,49 @@ object ExportAndBackupService {
             }
         } else emptyList()
 
+        val peopleArray = root.optJSONArray("debtPeople")
+        val debtPeople = if (peopleArray != null) {
+            (0 until peopleArray.length()).map { i ->
+                val o = peopleArray.getJSONObject(i)
+                DebtPersonEntity(
+                    id = o.getLong("id"),
+                    name = o.getString("name"),
+                    note = o.optString("note", "")
+                )
+            }
+        } else emptyList()
+        val debtsArray = root.optJSONArray("debts")
+        val debts = if (debtsArray != null) {
+            (0 until debtsArray.length()).map { i ->
+                val o = debtsArray.getJSONObject(i)
+                DebtEntity(
+                    id = o.getLong("id"),
+                    personId = o.getLong("personId"),
+                    direction = DebtDirection.valueOf(o.getString("direction")),
+                    amount = o.getDouble("amount"),
+                    date = o.getLong("date"),
+                    dueDate = if (o.isNull("dueDate")) null else o.getLong("dueDate"),
+                    note = o.optString("note", ""),
+                    accountId = if (o.isNull("accountId")) null else o.getLong("accountId"),
+                    affectsBalance = o.optBoolean("affectsBalance", true)
+                )
+            }
+        } else emptyList()
+        val paymentsArray = root.optJSONArray("debtPayments")
+        val debtPayments = if (paymentsArray != null) {
+            (0 until paymentsArray.length()).map { i ->
+                val o = paymentsArray.getJSONObject(i)
+                DebtPaymentEntity(
+                    id = o.getLong("id"),
+                    debtId = o.getLong("debtId"),
+                    amount = o.getDouble("amount"),
+                    date = o.getLong("date"),
+                    accountId = o.getLong("accountId"),
+                    note = o.optString("note", "")
+                )
+            }
+        } else emptyList()
+
         return DatabaseSnapshot(
             accounts = accounts,
             categories = categories,
@@ -551,7 +619,10 @@ object ExportAndBackupService {
             recurring = recurring,
             bills = bills,
             netWorthItems = netWorthItems,
-            netWorthSnapshots = netWorthSnapshots
+            netWorthSnapshots = netWorthSnapshots,
+            debtPeople = debtPeople,
+            debts = debts,
+            debtPayments = debtPayments
         )
     }
 

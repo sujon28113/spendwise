@@ -13,6 +13,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -31,13 +34,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import com.example.data.local.*
@@ -50,11 +57,11 @@ import com.example.ui.components.DismissKeyboardOnBack
 import com.example.ui.components.ObsidianFilterPill
 import com.example.ui.components.SpendWiseBottomSheet
 import com.example.ui.theme.AppBackground
+import com.example.ui.theme.AppAmber
 import com.example.ui.theme.AppGreen
 import com.example.ui.theme.AppHairline
 import com.example.ui.theme.AppInset
 import com.example.ui.theme.AppRed
-import com.example.ui.theme.AppSheetHandle
 import com.example.ui.theme.AppSurface
 import com.example.ui.theme.AppSuggestionSurface
 import com.example.ui.theme.AppText
@@ -126,6 +133,44 @@ fun LendBorrowScreen(
                         editingDebt = null
                     }
                     done(success)
+                }
+            }
+
+            @Composable
+            private fun AmountQuickChip(label: String, onClick: () -> Unit) {
+                Surface(
+                    onClick = onClick,
+                    modifier = Modifier.height(40.dp),
+                    shape = CircleShape,
+                    color = AppInset,
+                    border = BorderStroke(1.dp, AppHairline)
+                ) {
+                    Box(
+                        Modifier.padding(horizontal = SpendWiseDimens.Space16),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(label, style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp), color = AppText)
+                    }
+                }
+            }
+
+            @Composable
+            private fun BalanceWarning(
+                accountName: String,
+                balanceAfter: Double,
+                currency: com.example.data.preferences.CurrencyOption
+            ) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = AppAmber.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(SpendWiseDimens.Space16)
+                ) {
+                    Text(
+                        "$accountName will go to ${formatSignedBalance(balanceAfter, currency)}",
+                        modifier = Modifier.padding(SpendWiseDimens.Space12),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        color = AppAmber
+                    )
                 }
             }
         )
@@ -775,11 +820,11 @@ private fun LendingTextField(
     Box(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .height(56.dp)
             .clip(shape)
             .background(AppInset)
             .border(
-                BorderStroke(if (focused) 1.5.dp else 1.dp, if (focused) AppText else AppHairline),
+                BorderStroke(if (focused) 1.5.dp else 1.dp, if (focused) AppText.copy(alpha = 0.4f) else AppHairline),
                 shape
             )
             .padding(horizontal = SpendWiseDimens.Space16, vertical = SpendWiseDimens.Space12),
@@ -807,22 +852,35 @@ private fun LendingAmountField(
     onValueChange: (String) -> Unit
 ) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Amount", style = MaterialTheme.typography.labelMedium, color = LocalSpendWiseColors.current.mutedText)
+        Text("Amount", style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp), color = LocalSpendWiseColors.current.mutedText)
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(currencySymbol, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 30.sp), color = MaterialTheme.colorScheme.onSurface)
-            Spacer(Modifier.width(SpendWiseDimens.Space8))
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier.widthIn(min = 100.dp, max = 260.dp),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                textStyle = MaterialTheme.typography.displaySmall.copy(fontSize = 44.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface)
-            )
+            Text(currencySymbol, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp), color = LocalSpendWiseColors.current.mutedText)
+            CompositionLocalProvider(
+                LocalTextSelectionColors provides TextSelectionColors(
+                    handleColor = Color.Transparent,
+                    backgroundColor = AppText.copy(alpha = 0.2f)
+                )
+            ) {
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    modifier = Modifier.widthIn(min = 100.dp, max = 260.dp),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    visualTransformation = ThousandsSeparatorTransformation,
+                    cursorBrush = SolidColor(AppText),
+                    textStyle = MaterialTheme.typography.displaySmall.copy(
+                        fontSize = 44.sp,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                )
+            }
         }
     }
 }
@@ -869,7 +927,7 @@ private fun DebtEditorSheet(
 ) {
     var direction by remember(existing) { mutableStateOf(existing?.direction ?: DebtDirection.LENT) }
     var personName by remember(existing, people) { mutableStateOf(people.firstOrNull { it.id == existing?.personId }?.name.orEmpty()) }
-    var amountText by remember(existing) { mutableStateOf(existing?.amount?.toString().orEmpty()) }
+    var amountText by remember(existing) { mutableStateOf(existing?.amount?.let(::amountInput).orEmpty()) }
     var note by remember(existing) { mutableStateOf(existing?.note.orEmpty()) }
     var selectedDate by remember(existing) { mutableLongStateOf(existing?.date ?: System.currentTimeMillis()) }
     var dueDate by remember(existing) { mutableStateOf(existing?.dueDate) }
@@ -880,22 +938,31 @@ private fun DebtEditorSheet(
     var showPeople by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val amount = amountText.toDoubleOrNull() ?: 0.0
+    val selectedBalance = accounts.firstOrNull { it.first.id == accountId }?.second ?: 0.0
+    val balanceAfter = debtBalanceAfter(direction, affectsBalance, selectedBalance, amount, isPayment = false)
+    val showBalanceWarning = existing == null && accountId != 0L &&
+        shouldWarnForDebtOutflow(direction, affectsBalance, balanceAfter, isPayment = false)
     SpendWiseBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = AppSurface
     ) {
         DismissKeyboardOnBack()
         Column(
-            Modifier.fillMaxWidth().heightIn(max = screenHeight * 0.92f - 20.dp).imePadding()
+            Modifier.fillMaxWidth().fillMaxHeight()
         ) {
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
                     .padding(horizontal = SpendWiseDimens.ScreenMargin)
-                    .padding(top = SpendWiseDimens.Space8, bottom = SpendWiseDimens.Space16),
-                verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space16)
+                    .padding(bottom = SpendWiseDimens.ButtonHeight + SpendWiseDimens.Space24),
+                verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)
             ) {
-                Text(if (existing == null) "Add debt" else "Edit debt", style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp))
+                Text(
+                    if (existing == null) "Add debt" else "Edit debt",
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 LendingSegmentedControl(selected = direction, onSelect = { direction = it })
                 Column(verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space8)) {
                     LendingTextField(
@@ -937,6 +1004,13 @@ private fun DebtEditorSheet(
                     Spacer(Modifier.width(SpendWiseDimens.Space8))
                     Text("Update account balance")
                 }
+                if (showBalanceWarning) {
+                    BalanceWarning(
+                        accountName = accounts.firstOrNull { it.first.id == accountId }?.first?.name ?: "Account",
+                        balanceAfter = balanceAfter,
+                        currency = currency
+                    )
+                }
                 LendingTextField(value = note, onValueChange = { note = it }, placeholder = "Note (optional)", singleLine = false)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
@@ -967,7 +1041,7 @@ private fun DebtEditorSheet(
                 },
                 enabled = !saving,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = SpendWiseDimens.ScreenMargin).padding(bottom = SpendWiseDimens.Space16)
-                    .height(SpendWiseDimens.CompactButtonHeight),
+                    .height(SpendWiseDimens.ButtonHeight),
                 shape = CircleShape
             ) { Text(if (saving) "Saving…" else "Save") }
         }
@@ -986,7 +1060,7 @@ private fun DebtPaymentSheet(
     onSave: (DebtPaymentEntity, (Boolean) -> Unit) -> Unit
 ) {
     val remaining = remainingAmount(debt, payments) + (existing?.amount ?: 0.0)
-    var amountText by remember(debt, existing) { mutableStateOf((existing?.amount ?: remaining).toString()) }
+    var amountText by remember(debt, existing) { mutableStateOf(amountInput(existing?.amount ?: remaining)) }
     val lastPaymentAccountId = payments.maxByOrNull { it.date }?.accountId
     var accountId by remember(existing, accounts, lastPaymentAccountId) {
         mutableLongStateOf(existing?.accountId ?: lastPaymentAccountId ?: accounts.firstOrNull()?.first?.id ?: 0L)
@@ -994,61 +1068,96 @@ private fun DebtPaymentSheet(
     var date by remember(existing) { mutableLongStateOf(existing?.date ?: System.currentTimeMillis()) }
     var note by remember(existing) { mutableStateOf(existing?.note.orEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
-    var lowBalanceWarning by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val amount = amountText.toDoubleOrNull() ?: 0.0
+    val selectedBalance = accounts.firstOrNull { it.first.id == accountId }?.second ?: 0.0
+    val previousPaymentAdjustment = if (existing?.accountId == accountId && debt.affectsBalance) {
+        if (debt.direction == DebtDirection.LENT) -existing.amount else existing.amount
+    } else {
+        0.0
+    }
+    val startingBalance = selectedBalance + previousPaymentAdjustment
+    val balanceAfter = debtBalanceAfter(debt.direction, debt.affectsBalance, startingBalance, amount, isPayment = true)
+    val showBalanceWarning = shouldWarnForDebtOutflow(
+        debt.direction,
+        debt.affectsBalance,
+        balanceAfter,
+        isPayment = true
+    )
+    val remainingAfter = remaining - amount
     SpendWiseBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = AppSurface
     ) {
         DismissKeyboardOnBack()
         Column(
-            Modifier.fillMaxWidth().heightIn(max = screenHeight * 0.92f - 20.dp).imePadding()
+            Modifier.fillMaxWidth().fillMaxHeight()
         ) {
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
                     .padding(horizontal = SpendWiseDimens.ScreenMargin)
-                    .padding(top = SpendWiseDimens.Space8, bottom = SpendWiseDimens.Space16),
-                verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space16)
+                    .padding(bottom = SpendWiseDimens.ButtonHeight + SpendWiseDimens.Space24),
+                verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)
             ) {
-                Text(
-                    when {
-                        existing != null -> "Edit payment"
-                        debt.direction == DebtDirection.LENT -> "Receive payment"
-                        else -> "Make payment"
-                    },
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp)
-                )
-                Text("Remaining ${CurrencyFormatter.format(remaining, currency)}", color = LocalSpendWiseColors.current.mutedText)
+                Column(verticalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space4)) {
+                    Text(
+                        when {
+                            existing != null -> "Edit payment"
+                            debt.direction == DebtDirection.LENT -> "Receive payment"
+                            else -> "Make payment"
+                        },
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "Remaining ${CurrencyFormatter.format(remaining, currency)}",
+                        color = LocalSpendWiseColors.current.mutedText,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp)
+                    )
+                }
                 LendingAmountField(amountText, currency.symbol) {
                     amountText = decimalInput(it)
-                    lowBalanceWarning = false
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space8)) {
-                    ObsidianFilterPill(
-                        label = "Full",
-                        selected = false,
-                        onClick = { amountText = remaining.toString(); lowBalanceWarning = false }
-                    )
-                    ObsidianFilterPill(
-                        label = "Half",
-                        selected = false,
-                        onClick = { amountText = (remaining / 2.0).toString(); lowBalanceWarning = false }
-                    )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space8, Alignment.CenterHorizontally)
+                ) {
+                    AmountQuickChip("Full") { amountText = amountInput(remaining) }
+                    AmountQuickChip("Half") { amountText = amountInput(remaining / 2.0) }
                 }
                 AccountPicker(accounts, accountId, if (debt.direction == DebtDirection.LENT) "Received into" else "Paid from", currency) {
                     accountId = it
-                    lowBalanceWarning = false
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space12)) {
+                    val balanceColor = if (debt.direction == DebtDirection.BORROWED && balanceAfter < 0.0) {
+                        AppAmber
+                    } else {
+                        LocalSpendWiseColors.current.mutedText
+                    }
+                    Text(
+                        "${accounts.firstOrNull { it.first.id == accountId }?.first?.name ?: "Account"} after: ${formatSignedBalance(balanceAfter, currency)}",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        color = balanceColor
+                    )
+                    Text(
+                        "Remaining after: ${formatSignedBalance(remainingAfter, currency)}",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        color = LocalSpendWiseColors.current.mutedText
+                    )
+                }
+                if (showBalanceWarning) {
+                    BalanceWarning(
+                        accountName = accounts.firstOrNull { it.first.id == accountId }?.first?.name ?: "Account",
+                        balanceAfter = balanceAfter,
+                        currency = currency
+                    )
                 }
                 LendingDateField("Date", date) { date = it ?: System.currentTimeMillis() }
                 LendingTextField(value = note, onValueChange = { note = it }, placeholder = "Note (optional)", singleLine = false)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                if (lowBalanceWarning) {
-                    Text(
-                        "This payment is greater than the selected account balance. Tap again to continue.",
-                        color = LocalSpendWiseColors.current.warning
-                    )
-                }
             }
             Button(
                 onClick = {
@@ -1057,12 +1166,6 @@ private fun DebtPaymentSheet(
                         error = "Enter a payment up to the remaining amount and select an account."
                     } else {
                         saving = true
-                        val available = accounts.firstOrNull { it.first.id == accountId }?.second ?: 0.0
-                        if (amount > available && !lowBalanceWarning) {
-                            saving = false
-                            lowBalanceWarning = true
-                            return@Button
-                        }
                         error = null
                         onSave(
                             DebtPaymentEntity(
@@ -1081,27 +1184,79 @@ private fun DebtPaymentSheet(
                 },
                 enabled = !saving,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = SpendWiseDimens.ScreenMargin).padding(bottom = SpendWiseDimens.Space16)
-                    .height(SpendWiseDimens.CompactButtonHeight),
+                    .height(SpendWiseDimens.ButtonHeight),
                 shape = CircleShape
-            ) { Text(if (saving) "Saving…" else if (lowBalanceWarning) "Pay anyway" else "Save") }
+            ) {
+                Text(
+                    if (saving) "Saving…" else paymentActionLabel(debt.direction, amount, currency)
+                )
+            }
         }
     }
-}
-
-@Composable
-private fun SheetHandle() {
-    Box(
-        Modifier.padding(top = SpendWiseDimens.Space8, bottom = SpendWiseDimens.Space8)
-            .size(width = 36.dp, height = 4.dp)
-            .clip(CircleShape)
-            .background(AppSheetHandle)
-    )
 }
 
 internal fun decimalInput(raw: String): String {
     val filtered = raw.filter { it in '0'..'9' || it == '.' }
     val dot = filtered.indexOf('.')
-    return if (dot < 0) filtered else filtered.substring(0, dot + 1) + filtered.substring(dot + 1).replace(".", "")
+    return if (dot < 0) filtered else filtered.substring(0, dot + 1) + filtered.substring(dot + 1).replace(".", "").take(2)
+}
+
+internal fun amountInput(value: Double): String =
+    if (value % 1.0 == 0.0) value.toLong().toString()
+    else String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
+
+internal fun debtBalanceAfter(
+    direction: DebtDirection,
+    affectsBalance: Boolean,
+    startingBalance: Double,
+    amount: Double,
+    isPayment: Boolean
+): Double {
+    if (!affectsBalance) return startingBalance
+    val decreasesBalance = if (isPayment) direction == DebtDirection.BORROWED else direction == DebtDirection.LENT
+    return startingBalance + if (decreasesBalance) -amount else amount
+}
+
+internal fun shouldWarnForDebtOutflow(
+    direction: DebtDirection,
+    affectsBalance: Boolean,
+    balanceAfter: Double,
+    isPayment: Boolean
+): Boolean {
+    val moneyLeavesAccount = if (isPayment) direction == DebtDirection.BORROWED else direction == DebtDirection.LENT
+    return affectsBalance && moneyLeavesAccount && balanceAfter < 0.0
+}
+
+internal fun paymentActionLabel(
+    direction: DebtDirection,
+    amount: Double,
+    currency: com.example.data.preferences.CurrencyOption
+): String = "${if (direction == DebtDirection.LENT) "Receive" else "Pay"} ${CurrencyFormatter.format(amount, currency)}"
+
+private fun formatSignedBalance(balance: Double, currency: com.example.data.preferences.CurrencyOption): String =
+    if (balance < 0.0) "−${CurrencyFormatter.format(-balance, currency)}" else CurrencyFormatter.format(balance, currency)
+
+private val ThousandsSeparatorTransformation = VisualTransformation { text ->
+    val source = text.text
+    val integerLength = source.indexOf('.').let { if (it < 0) source.length else it }
+    val separatorPositions = (1 until integerLength).filter { (integerLength - it) % 3 == 0 }
+    val transformed = buildString {
+        source.forEachIndexed { index, char ->
+            if (index in separatorPositions) append(',')
+            append(char)
+        }
+    }
+    val offsetMapping = object : OffsetMapping {
+        override fun originalToTransformed(offset: Int): Int {
+            val safeOffset = offset.coerceIn(0, source.length)
+            return safeOffset + separatorPositions.count { it <= safeOffset }
+        }
+
+        override fun transformedToOriginal(offset: Int): Int =
+            (0..source.length).lastOrNull { originalToTransformed(it) <= offset }
+                ?: 0
+    }
+    TransformedText(AnnotatedString(transformed), offsetMapping)
 }
 
 @Composable
@@ -1115,20 +1270,45 @@ private fun AccountPicker(
     var expanded by remember { mutableStateOf(false) }
     val selected = accounts.firstOrNull { it.first.id == selectedId }
     Box {
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(SpendWiseDimens.Space16)) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
-                Text(label, style = MaterialTheme.typography.labelSmall, color = LocalSpendWiseColors.current.mutedText)
-                Text(
-                    selected?.let { "${it.first.name} · ${CurrencyFormatter.format(it.second, currency)}" } ?: "Select account",
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+        Surface(
+            onClick = { expanded = true },
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+            shape = RoundedCornerShape(SpendWiseDimens.Space16),
+            color = AppInset,
+            border = BorderStroke(1.dp, AppHairline)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = SpendWiseDimens.Space16),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), color = LocalSpendWiseColors.current.mutedText)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            selected?.first?.name ?: "Select account",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        selected?.let {
+                            Spacer(Modifier.width(SpendWiseDimens.Space4))
+                            Text(
+                                formatSignedBalance(it.second, currency),
+                                maxLines = 1,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                                color = LocalSpendWiseColors.current.mutedText
+                            )
+                        }
+                    }
+                }
+                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = LocalSpendWiseColors.current.mutedText)
             }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             accounts.forEach { (account, balance) ->
                 DropdownMenuItem(
-                    text = { Text("${account.name} · ${CurrencyFormatter.format(balance, currency)}") },
+                    text = { Text("${account.name} · ${formatSignedBalance(balance, currency)}") },
                     onClick = { onSelect(account.id); expanded = false }
                 )
             }
@@ -1140,8 +1320,29 @@ private fun AccountPicker(
 @Composable
 private fun LendingDateField(label: String, date: Long?, onDate: (Long?) -> Unit) {
     var showPicker by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { showPicker = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(SpendWiseDimens.Space16)) {
-        Text("$label · ${date?.let { debtDateFormat.format(Date(it)) } ?: "Not set"}", modifier = Modifier.fillMaxWidth())
+    Surface(
+        onClick = { showPicker = true },
+        modifier = Modifier.fillMaxWidth().height(56.dp),
+        shape = RoundedCornerShape(SpendWiseDimens.Space16),
+        color = AppInset,
+        border = BorderStroke(1.dp, AppHairline)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = SpendWiseDimens.Space16),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), color = LocalSpendWiseColors.current.mutedText)
+                Text(
+                    date?.let { debtDateFormat.format(Date(it)) } ?: "Not set",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = LocalSpendWiseColors.current.mutedText)
+        }
     }
     if (showPicker) {
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = date ?: System.currentTimeMillis())

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.example.data.preferences.CurrencyOption
 import com.example.data.preferences.ThemeMode
 import com.example.domain.DriveBackupSettings
@@ -41,6 +42,7 @@ import com.example.domain.RemoteBackup
 import com.example.ui.SpendWiseUiState
 import com.example.ui.components.CompactRowGroup
 import com.example.ui.theme.LocalSpendWiseColors
+import kotlinx.coroutines.launch
 
 private fun formatBackupSize(bytes: Long): String = when {
     bytes >= 1024L * 1024L -> String.format(java.util.Locale.getDefault(), "%.1f MB", bytes / (1024.0 * 1024.0))
@@ -64,7 +66,7 @@ fun SettingsScreen(
     onSetPin: (String) -> Unit,
     onExportBackup: (Context, Uri, String?) -> Unit,
     onImportBackup: (Context, Uri, String?) -> Unit,
-    onDriveConnected: (String?) -> Unit,
+    onDriveConnected: (String) -> Unit,
     onDriveAuthFailure: (String) -> Unit,
     onDriveDisconnected: () -> Unit,
     onDriveSettings: (Boolean, Int, Int, Boolean) -> Unit,
@@ -76,6 +78,7 @@ fun SettingsScreen(
     onResetAll: () -> Unit
 ) {
     val context = LocalContext.current
+    val driveAuthorizationScope = rememberCoroutineScope()
     val semantic = LocalSpendWiseColors.current
     val prefs = state.preferences
     val listState = rememberLazyListState()
@@ -96,18 +99,34 @@ fun SettingsScreen(
     var showDriveBackups by remember { mutableStateOf(false) }
     var pendingDriveRestore by remember { mutableStateOf<RemoteBackup?>(null) }
 
+    suspend fun saveGoogleDriveAccount(authorization: AuthorizationResult) {
+        try {
+            onDriveConnected(GoogleDriveBackup.accountEmail(authorization))
+        } catch (_: Exception) {
+            onDriveAuthFailure("Unable to verify the selected Google account")
+        }
+    }
+
     val driveAuthorizationLauncher = rememberLauncherForActivityResult(
         StartIntentSenderForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            runCatching {
+            val authorization = runCatching {
                 Identity.getAuthorizationClient(context)
                     .getAuthorizationResultFromIntent(result.data)
-            }.onSuccess { authorization ->
-                GoogleDriveBackup.accountEmail(authorization)?.let(onDriveConnected)
-                    ?: onDriveAuthFailure("Unable to identify Google account")
+            }.getOrElse {
+                onDriveAuthFailure("Unable to complete Google authorization")
+                null
             }
-
+            if (authorization != null) {
+                driveAuthorizationScope.launch {
+                    saveGoogleDriveAccount(authorization)
+                }
+            }
+        } else if (result.resultCode == Activity.RESULT_CANCELED) {
+            onDriveAuthFailure("Google account connection was cancelled")
+        } else {
+            onDriveAuthFailure("Google authorization failed")
         }
     }
 
@@ -439,17 +458,25 @@ fun SettingsScreen(
                                     onClick = {
                                         val activity = context as? Activity ?: return@Button
                                         Identity.getAuthorizationClient(activity)
-                                            .authorize(GoogleDriveBackup.authorizationRequest())
+                                            .authorize(
+                                                GoogleDriveBackup.authorizationRequest(
+                                                    includeIdentityScopes = true
+                                                )
+                                            )
                                             .addOnSuccessListener { authorization ->
                                                 if (authorization.hasResolution()) {
-                                                    authorization.pendingIntent?.let { pendingIntent ->
+                                                    val pendingIntent = authorization.pendingIntent
+                                                    if (pendingIntent != null) {
                                                         driveAuthorizationLauncher.launch(
                                                             IntentSenderRequest.Builder(pendingIntent.intentSender).build()
                                                         )
+                                                    } else {
+                                                        onDriveAuthFailure("Google authorization could not be started")
                                                     }
                                                 } else {
-                                                    GoogleDriveBackup.accountEmail(authorization)?.let(onDriveConnected)
-                                                        ?: onDriveAuthFailure("Unable to identify Google account")
+                                                    driveAuthorizationScope.launch {
+                                                        saveGoogleDriveAccount(authorization)
+                                                    }
                                                 }
                                             }
                                             .addOnFailureListener {

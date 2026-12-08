@@ -44,6 +44,8 @@ import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 data class DriveBackupSettings(
     val accountEmail: String? = null,
@@ -66,15 +68,27 @@ data class RemoteBackup(
 object GoogleDriveBackup {
     const val DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file"
     const val FOLDER_NAME = "SpendWise Backups"
+    private const val EMAIL_SCOPE = "https://www.googleapis.com/auth/userinfo.email"
+    private const val USER_INFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
     private const val PERIODIC_WORK = "spendwise_google_drive_backup"
     private const val IMMEDIATE_WORK = "spendwise_google_drive_backup_now"
     private const val PREFS = "google_drive_backup"
     private const val APP_MARKER_KEY = "spendwise_backup"
     private const val APP_MARKER_VALUE = "v1"
 
-    fun authorizationRequest(email: String? = null): AuthorizationRequest {
+    fun authorizationRequest(
+        email: String? = null,
+        includeIdentityScopes: Boolean = false
+    ): AuthorizationRequest {
+        val scopes = buildList {
+            add(Scope(DRIVE_FILE_SCOPE))
+            if (includeIdentityScopes) {
+                add(Scope("openid"))
+                add(Scope(EMAIL_SCOPE))
+            }
+        }
         val builder = AuthorizationRequest.builder()
-            .setRequestedScopes(listOf(Scope(DRIVE_FILE_SCOPE)))
+            .setRequestedScopes(scopes)
         if (!email.isNullOrBlank()) {
             builder.setAccount(Account(email, "com.google"))
         }
@@ -95,7 +109,7 @@ object GoogleDriveBackup {
         )
     }
 
-    fun connected(context: Context, email: String?) {
+    fun connected(context: Context, email: String) {
         preferences(context).edit()
             .putString("account_email", email)
             .remove("failure")
@@ -192,13 +206,35 @@ object GoogleDriveBackup {
         }
     }
 
-    fun markConnected(context: Context, result: AuthorizationResult) {
-        connected(context, accountEmail(result))
+    suspend fun accountEmail(result: AuthorizationResult): String {
+        if (result.hasResolution()) {
+            throw IOException("Google authorization is not complete")
+        }
+        val token = result.accessToken?.takeIf { it.isNotBlank() }
+            ?: throw IOException("Google authorization did not return an access token")
+        return withContext(Dispatchers.IO) {
+            val connection = URL(USER_INFO_URL).openConnection() as HttpURLConnection
+            try {
+                connection.connectTimeout = 15_000
+                connection.readTimeout = 15_000
+                connection.instanceFollowRedirects = false
+                connection.setRequestProperty("Authorization", listOf("Bearer", token).joinToString(" "))
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                    throw IOException("Unable to retrieve Google account details")
+                }
+                val response = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                accountEmailFromUserInfo(response)
+                    ?: throw IOException("Google did not return a verified account email")
+            } finally {
+                connection.disconnect()
+            }
+        }
     }
 
-    fun accountEmail(result: AuthorizationResult): String? {
-        val account = result.toGoogleSignInAccount() ?: return null
-        return account.email ?: account.account?.name
+    internal fun accountEmailFromUserInfo(response: String): String? {
+        val userInfo = JSONObject(response)
+        val email = userInfo.optString("email", "").takeIf { it.isNotBlank() } ?: return null
+        return email.takeIf { userInfo.optBoolean("email_verified", false) }
     }
 
     suspend fun listBackups(context: Context): List<RemoteBackup> {

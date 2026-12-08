@@ -27,6 +27,51 @@ data class AiChatMessage(
     val timestampMillis: Long = System.currentTimeMillis()
 )
 
+internal fun applyAiStreamError(
+    messages: List<AiChatMessage>,
+    assistantMsgId: Long,
+    errorMessageId: Long,
+    event: AiStreamEvent.Error
+): List<AiChatMessage> {
+    val partialResponse = event.partialResponse
+    if (partialResponse.isNotBlank()) {
+        val hasAssistantMessage = messages.any { it.id == assistantMsgId }
+        val withPartialResponse = if (hasAssistantMessage) {
+            messages.map {
+                if (it.id == assistantMsgId) {
+                    it.copy(text = partialResponse, isStreaming = false)
+                } else {
+                    it
+                }
+            }
+        } else {
+            messages + AiChatMessage(
+                id = assistantMsgId,
+                isUser = false,
+                text = partialResponse
+            )
+        }
+        return if (withPartialResponse.any { it.id == errorMessageId }) {
+            withPartialResponse
+        } else {
+            withPartialResponse + AiChatMessage(
+                id = errorMessageId,
+                isUser = false,
+                text = event.message,
+                isError = true
+            )
+        }
+    }
+
+    return messages.filterNot { it.id == assistantMsgId } + AiChatMessage(
+        id = assistantMsgId,
+        isUser = false,
+        text = event.message,
+        isStreaming = false,
+        isError = true
+    )
+}
+
 data class SpendWiseUiState(
     val isLoaded: Boolean = false,
     val preferences: UserPreferences = UserPreferences(),
@@ -577,13 +622,11 @@ class SpendWiseViewModel(application: Application) : AndroidViewModel(applicatio
                             aiThinkingFlow.value = false
                         }
                         is AiStreamEvent.Error -> {
-                            val withoutPartial = aiMessagesFlow.value.filterNot { it.id == assistantMsgId }
-                            aiMessagesFlow.value = withoutPartial + AiChatMessage(
-                                id = assistantMsgId,
-                                isUser = false,
-                                text = event.message,
-                                isStreaming = false,
-                                isError = true
+                            aiMessagesFlow.value = applyAiStreamError(
+                                messages = aiMessagesFlow.value,
+                                assistantMsgId = assistantMsgId,
+                                errorMessageId = assistantMsgId xor Long.MIN_VALUE,
+                                event = event
                             )
                             aiThinkingFlow.value = false
                         }

@@ -575,7 +575,9 @@ private fun DebtEditorSheet(
     var note by remember(existing) { mutableStateOf(existing?.note.orEmpty()) }
     var selectedDate by remember(existing) { mutableLongStateOf(existing?.date ?: System.currentTimeMillis()) }
     var dueDate by remember(existing) { mutableStateOf(existing?.dueDate) }
-    var accountId by remember(existing, accounts) { mutableLongStateOf(existing?.accountId ?: accounts.firstOrNull()?.first?.id ?: 0L) }
+    var accountId by remember(existing, accounts) {
+        mutableLongStateOf(existing?.accountId ?: accounts.firstOrNull()?.first?.id ?: 0L)
+    }
     var affectsBalance by remember(existing) { mutableStateOf(existing?.affectsBalance ?: true) }
     var showPeople by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -676,7 +678,10 @@ private fun DebtPaymentSheet(
 ) {
     val remaining = remainingAmount(debt, payments) + (existing?.amount ?: 0.0)
     var amountText by remember(debt, existing) { mutableStateOf((existing?.amount ?: remaining).toString()) }
-    var accountId by remember(existing, accounts) { mutableLongStateOf(existing?.accountId ?: accounts.firstOrNull()?.first?.id ?: 0L) }
+    val lastPaymentAccountId = payments.maxByOrNull { it.date }?.accountId
+    var accountId by remember(existing, accounts, lastPaymentAccountId) {
+        mutableLongStateOf(existing?.accountId ?: lastPaymentAccountId ?: accounts.firstOrNull()?.first?.id ?: 0L)
+    }
     var date by remember(existing) { mutableLongStateOf(existing?.date ?: System.currentTimeMillis()) }
     var note by remember(existing) { mutableStateOf(existing?.note.orEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -708,11 +713,12 @@ private fun DebtPaymentSheet(
                 singleLine = true
             )
             Row(horizontalArrangement = Arrangement.spacedBy(SpendWiseDimens.Space8)) {
-                AssistChip(onClick = { amountText = remaining.toString() }, label = { Text("Full") })
-                AssistChip(onClick = { amountText = (remaining / 2.0).toString() }, label = { Text("Half") })
+                AssistChip(onClick = { amountText = remaining.toString(); lowBalanceWarning = false }, label = { Text("Full") })
+                AssistChip(onClick = { amountText = (remaining / 2.0).toString(); lowBalanceWarning = false }, label = { Text("Half") })
             }
             AccountPicker(accounts, accountId, if (debt.direction == DebtDirection.LENT) "Received into" else "Paid from", currency) {
                 accountId = it
+                lowBalanceWarning = false
             }
             LendingDateField("Date", date) { date = it ?: System.currentTimeMillis() }
             OutlinedTextField(value = note, onValueChange = { note = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Note (optional)") })

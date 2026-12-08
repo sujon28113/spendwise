@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.local.*
 import com.example.domain.CurrencyFormatter
 import com.example.domain.DebtCalculator
@@ -159,35 +160,42 @@ fun LendBorrowScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        selectedDebt?.let { "Debt details" } ?: selectedPerson?.name ?: "Lend & Borrow",
+            val title: @Composable () -> Unit = {
+                Text(
+                    selectedDebt?.let { "Debt details" } ?: selectedPerson?.name ?: "Lend & Borrow",
                     style = MaterialTheme.typography.headlineSmall,
                     maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        when {
-                            selectedDebt != null -> selectedDebt = null
-                            selectedPerson != null -> selectedPerson = null
-                            else -> onBack()
-                        }
-                    }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            val back: @Composable () -> Unit = {
+                IconButton(onClick = {
+                    when {
+                    selectedDebt != null -> selectedDebt = null
+                    selectedPerson != null -> selectedPerson = null
+                    else -> onBack()
                     }
-                },
-                actions = {
-                    if (selectedPerson == null && selectedDebt == null) {
-                        Button(onClick = { addingDebt = true }, shape = CircleShape, modifier = Modifier.height(SpendWiseDimens.CompactButtonHeight)) {
-                            Icon(Icons.Outlined.Add, contentDescription = null)
-                            Text("Add")
-                        }
+                }) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                }
+            }
+            val add: @Composable () -> Unit = {
+                if (selectedPerson == null && selectedDebt == null) {
+                    Button(onClick = { addingDebt = true }, shape = CircleShape, modifier = Modifier.height(SpendWiseDimens.CompactButtonHeight)) {
+                    Icon(Icons.Outlined.Add, contentDescription = null)
+                    Text("Add")
                     }
                 }
-            )
+            }
+            if (selectedPerson != null || selectedDebt != null) {
+                CenterAlignedTopAppBar(title = title, navigationIcon = back)
+            } else {
+                TopAppBar(
+                    title = title,
+                    navigationIcon = back,
+                    actions = { add() }
+                )
+            }
         }
     ) { padding ->
         when {
@@ -266,7 +274,14 @@ fun LendBorrowScreen(
                                 Modifier.fillMaxWidth().padding(vertical = SpendWiseDimens.Space40),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Icon(Icons.Outlined.SwapHoriz, null, modifier = Modifier.size(SpendWiseDimens.IconCircleSize), tint = semantic.mutedText)
+                                Box(
+                                    Modifier.size(SpendWiseDimens.IconCircleSize)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Outlined.SwapHoriz, null, modifier = Modifier.size(SpendWiseDimens.Space20), tint = semantic.mutedText)
+                                }
                                 Spacer(Modifier.height(SpendWiseDimens.Space12))
                                 Text("Keep track of money you lend and borrow.", color = semantic.mutedText)
                                 Spacer(Modifier.height(SpendWiseDimens.Space16))
@@ -276,14 +291,14 @@ fun LendBorrowScreen(
                     } else {
                         if (filter == DebtFilter.ALL || filter == DebtFilter.LENT) {
                             val grouped = groupPeople(people, filteredDebts, DebtDirection.LENT, state.debtPayments)
-                            if (grouped.isNotEmpty()) item { Text("They owe me", color = semantic.mutedText, style = MaterialTheme.typography.titleMedium) }
+                            if (grouped.isNotEmpty()) item { Text("They owe me", color = semantic.mutedText, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp)) }
                             item {
                                 if (grouped.isNotEmpty()) CleanCard { PersonGroup(grouped, state.debtPayments, currency, true, onPerson = { selectedPerson = it }) }
                             }
                         }
                         if (filter == DebtFilter.ALL || filter == DebtFilter.BORROWED) {
                             val grouped = groupPeople(people, filteredDebts, DebtDirection.BORROWED, state.debtPayments)
-                            if (grouped.isNotEmpty()) item { Text("I owe", color = semantic.mutedText, style = MaterialTheme.typography.titleMedium) }
+                            if (grouped.isNotEmpty()) item { Text("I owe", color = semantic.mutedText, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp)) }
                             item {
                                 if (grouped.isNotEmpty()) CleanCard { PersonGroup(grouped, state.debtPayments, currency, false, onPerson = { selectedPerson = it }) }
                             }
@@ -307,8 +322,14 @@ private fun SummaryColumn(
     modifier: Modifier = Modifier
 ) {
     Column(modifier.padding(end = SpendWiseDimens.Space4)) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = LocalSpendWiseColors.current.mutedText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(CurrencyFormatter.format(value, currency), style = MaterialTheme.typography.titleLarge, color = color, maxLines = 1, softWrap = false)
+        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), color = LocalSpendWiseColors.current.mutedText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            CurrencyFormatter.formatCompact(value, currency),
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
+            color = color,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
@@ -370,7 +391,7 @@ private fun PersonGroup(
                 }
                 Spacer(Modifier.width(SpendWiseDimens.Space8))
                 Text(
-                    CurrencyFormatter.format(debts.sumOf { remainingAmount(it, payments) }, currency),
+                    CurrencyFormatter.formatCompact(debts.sumOf { remainingAmount(it, payments) }, currency),
                     style = MaterialTheme.typography.titleMedium,
                     color = if (lent) semantic.positive else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1
@@ -441,7 +462,10 @@ private fun DebtCard(
         targetValue = if (debt.amount > 0) (1.0 - remaining / debt.amount).toFloat() else 1f,
         label = "debt payment progress"
     )
-    CleanCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    CleanCard(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        containerColor = if (settled) MaterialTheme.colorScheme.surface.copy(alpha = 0.55f) else MaterialTheme.colorScheme.surface
+    ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             AssistChip(onClick = {}, label = { Text(if (debt.direction == DebtDirection.LENT) "Lent" else "Borrowed") })
             Row(verticalAlignment = Alignment.CenterVertically) {

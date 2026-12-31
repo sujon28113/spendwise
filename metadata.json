@@ -1,6 +1,20 @@
 {
   "name": "SpendWise",
-  "description": "Personal finance, budgeting, savings goals, and expense tracking app tailored for Bangladesh.",
+  "description": "SpendWise is an Android expense tracker and budget planner for Bangladesh. Log cash, bKash and Nagad payments in BDT, track bills and plan savings goals.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ],
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Android 7.0+",
+  "softwareVersion": "1.0",
+  "url": "https://github.com/sujon28113/spendwise",
+  "keywords": [
+    "Bangladesh expense tracker",
+    "BDT budget planner",
+    "Android personal finance",
+    "savings goals",
+    "আয় ব্যয়ের হিসাব",
+    "মাসিক বাজেট"
+  ]
 }

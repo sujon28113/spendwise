@@ -1,4 +1,7 @@
-<p align="center"><img src="docs/readme/spendwise.webp" width="100%" alt="SpendWise — a cycle rickshaw by the lake in Dhaka"></p>
+<p><picture>
+  <source media="(max-width: 600px)" srcset="docs/readme/hello-phone.webp">
+  <img src="docs/readme/hello.webp" width="100%" align="top" alt="What’s SpendWise? Every taka in view. A cycle rickshaw on the Dhaka waterfront.">
+</picture></p>
 
 # SpendWise · A budget planner for Bangladesh
 
@@ -12,33 +15,37 @@ You paid cash for the ride, used bKash for lunch and settled the electricity bil
   Android 7.0+ · <a href="https://github.com/sujon28113/spendwise/releases/tag/v1.0">Release notes and checksum</a> · <a href="#installation">Installation</a>
 </p>
 
-<picture>
-  <source media="(max-width: 600px)" srcset="docs/readme/tour-phone.webp">
-  <img src="docs/readme/tour.webp" width="100%" alt="A day in Dhaka • SpendWise home, monthly budget and savings goals">
-</picture>
+<!-- Keep the pictures adjacent. The WebPs include the gutters, and reduced-motion sources come first. -->
+<p><picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/day-dark-phone.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/day-dark.webp">
+  <source media="(max-width: 600px)" srcset="docs/readme/day-phone.webp">
+  <img src="docs/readme/day.webp" width="100%" align="top" alt="Show me a day in Dhaka. SpendWise · Lunch, rides, and goals.">
+</picture><picture>
+  <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="docs/readme/ledger-phone.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/ledger.webp">
+  <source media="(max-width: 600px)" srcset="docs/readme/ledger-phone-loop.webp">
+  <img src="docs/readme/ledger-loop.webp" width="100%" align="top" alt="Home switches between monthly and weekly spending. Lunch in Dhanmondi cost ৳680 via bKash. The ride was paid in cash. Bank transfers don’t count as income.">
+</picture><picture>
+  <source media="(max-width: 600px)" srcset="docs/readme/planning-phone.webp">
+  <img src="docs/readme/planning.webp" width="100%" align="top" alt="The grocery budget has ৳3,750 left. Saving ৳10,500 a month for six months covers the remaining ৳63,000 for a laptop.">
+</picture><picture>
+  <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="docs/readme/privacy-phone.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/privacy.webp">
+  <source media="(max-width: 600px)" srcset="docs/readme/privacy-phone-loop.webp">
+  <img src="docs/readme/privacy-loop.webp" width="100%" align="top" alt="Tap the eye on Home to hide or reveal your balance and other amounts.">
+</picture></p>
 
-Choose **Explore with Sample BDT Data** on first launch to follow along. The examples below come from the app’s sample ledger.
+Choose **Explore with Sample BDT Data** on first launch to try this example. Switch between **Monthly** and **Weekly** on Home, or tap the eye to hide amounts.
 
-<picture>
-  <source media="(max-width: 600px)" srcset="docs/readme/transactions-phone.webp">
-  <img src="docs/readme/transactions.webp" width="100%" alt="Lunch in Dhanmondi • Transaction history in Bangladeshi taka">
-</picture>
+<details>
+<summary><b>Follow the money through the sample ledger</b></summary>
 
-Open **Transactions** and find the ৳680 lunch under Food and Dining. It came out of bKash. The ৳5,000 you moved from BRAC Bank to bKash is a transfer, so it doesn’t inflate your income.
+- **Transactions** · Find the ৳680 lunch under Food and Dining. The ৳5,000 moved from BRAC Bank to bKash is a transfer, so it doesn’t inflate your income.
+- **Budget** · A ৳4,250 trip to the bazar leaves ৳3,750 of the ৳8,000 grocery budget. Compare that with the overall limit of ৳45,000.
+- **Goals** · The laptop costs ৳95,000 and you’ve saved ৳32,000. Try the contribution calculator. To cover the remaining ৳63,000 in six months, set aside ৳10,500 a month.
 
-<picture>
-  <source media="(max-width: 600px)" srcset="docs/readme/budget-phone.webp">
-  <img src="docs/readme/budget.webp" width="100%" alt="What’s left for the bazar? Monthly budget, daily allowance and category limits">
-</picture>
-
-A ৳4,250 trip to the bazar used just over half of an ৳8,000 grocery budget. Open **Budget** to check what’s left for groceries, then compare it with your ৳45,000 overall limit. The daily allowance shows how far the rest has to stretch.
-
-<picture>
-  <source media="(max-width: 600px)" srcset="docs/readme/goals-phone.webp">
-  <img src="docs/readme/goals.webp" width="100%" alt="Six months to a new laptop • Savings goals and contributions">
-</picture>
-
-The laptop costs ৳95,000 and you’ve saved ৳32,000. That leaves ৳63,000 to go. In **Goals**, try the contribution calculator to see what it would take to buy it in six months. That’s ৳10,500 a month.
+</details>
 
 <details>
 <summary><b>Open the full Android screenshots</b></summary>
